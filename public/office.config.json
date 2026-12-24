@@ -1,0 +1,123 @@
+{
+  "brand": {
+    "title": "labnotes.xyz",
+    "subtitle": "office",
+    "location": "SWISS LAB // SYNAPSE",
+    "version": "v2.1.0",
+    "defaultTheme": "light",
+    "telegramUrl": "https://t.me/aidevsecopsbot",
+    "telegramLabel": "Telegram @aidevsecopsbot",
+    "githubUrl": "https://github.com/LookForExcuses",
+    "xUrl": "https://x.com/ViceBuilder"
+  },
+  "dataSource": {
+    "mode": "hybrid",
+    "synapseDashboardUrl": "https://synapse-dashboard.dertyrkchannel.workers.dev/api/public/office",
+    "githubUsername": "LookForExcuses",
+    "refreshIntervalMs": 60000
+  },
+  "agents": [
+    {
+      "id": "agent_01",
+      "code": "AGENT_01",
+      "name": "ANALYST",
+      "role": "Research & Signals",
+      "modelUrl": "/models/agent_analyst.glb",
+      "seated": true,
+      "station": "desk_1",
+      "state": "typing",
+      "statusText": "STATION 01 / TYPING",
+      "task": "Scanning GitHub releases & repo metrics",
+      "accent": "#d97706"
+    },
+    {
+      "id": "agent_02",
+      "code": "AGENT_02",
+      "name": "RUNNER",
+      "role": "Build & Automation",
+      "modelUrl": "/models/agent_runner.glb",
+      "seated": false,
+      "station": "floor_walk",
+      "state": "walking",
+      "statusText": "MOBILE / TABLET",
+      "task": "Verifying Cloudflare Worker heartbeats",
+      "accent": "#0b5d94"
+    },
+    {
+      "id": "agent_03",
+      "code": "AGENT_03",
+      "name": "ARCHITECT",
+      "role": "Systems & Code",
+      "modelUrl": "/models/agent_architect.glb",
+      "seated": false,
+      "station": "showcase_left",
+      "state": "collab",
+      "statusText": "SHOWCASE / COLLAB",
+      "task": "Reviewing 3D showcase project cards",
+      "accent": "#14532d"
+    },
+    {
+      "id": "agent_04",
+      "code": "AGENT_04",
+      "name": "SYNTH",
+      "role": "Content & Publishing",
+      "modelUrl": "/models/agent_synth.glb",
+      "seated": false,
+      "station": "showcase_right",
+      "state": "collab",
+      "statusText": "SHOWCASE / COLLAB",
+      "task": "Preparing Telegram & labnotes digest",
+      "accent": "#9a3412"
+    }
+  ],
+  "demoProjects": [
+    {
+      "slug": "synapse-dashboard",
+      "name": "Synapse Control",
+      "category": "infra",
+      "platform": "cloudflare",
+      "description": "Cloudflare Workers + D1 state machine, GitHub collectors and runner queue.",
+      "stars": 840,
+      "downloads": 5400,
+      "latestRelease": "v2.4.1",
+      "publicUrl": "https://labnotes.xyz",
+      "status": "up"
+    },
+    {
+      "slug": "aidevsecopsbot",
+      "name": "SYNAPSE Gate Bot",
+      "category": "bot",
+      "platform": "telegram",
+      "description": "Channel gate, materials delivery and project catalog synced with D1.",
+      "stars": 620,
+      "downloads": 6800,
+      "latestRelease": "v1.9.0",
+      "publicUrl": "https://t.me/aidevsecopsbot",
+      "status": "up"
+    },
+    {
+      "slug": "labnotes-xyz",
+      "name": "labnotes.xyz",
+      "category": "web",
+      "platform": "vercel",
+      "description": "Engineering notes, benchmarks and agent architecture breakdowns.",
+      "stars": 490,
+      "downloads": 4100,
+      "latestRelease": "v3.1.0",
+      "publicUrl": "https://labnotes.xyz",
+      "status": "up"
+    },
+    {
+      "slug": "synapse-office",
+      "name": "Synapse Office 3D",
+      "category": "oss",
+      "platform": "webgl",
+      "description": "Open-source Swiss Lab 3D micro-office template for AI agents.",
+      "stars": 460,
+      "downloads": 2100,
+      "latestRelease": "v2.1.0",
+      "publicUrl": "https://github.com/LookForExcuses",
+      "status": "up"
+    }
+  ]
+}
