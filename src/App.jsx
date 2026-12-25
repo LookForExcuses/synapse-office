@@ -397,7 +397,7 @@ export default function App({ onBack } = {}) {
           )}
           <span className="status-pill">
             <span className={`dot-amber ${feed.isMock ? '' : 'is-green'}`} />
-            {feed.isMock ? 'DEMO MOCK' : 'OWNER LIVE'} · {agents.length}
+            {feed.isMock ? 'ДЕМО-РЕЖИМ' : 'ВЛАДЕЛЕЦ LIVE'} · {agents.length}
           </span>
           <span className="top-divider" />
           <button
@@ -537,24 +537,24 @@ export default function App({ onBack } = {}) {
         <div className="owner-modal-backdrop" role="dialog" aria-modal="true" aria-label="Owner Login">
           <form className="owner-modal-card" onSubmit={handleOwnerLoginSubmit}>
             <div className="owner-modal-head">
-              <h3>OWNER TELEMETRY ACCESS</h3>
+              <h3>ДОСТУП К РЕАЛЬНОЙ ТЕЛЕМЕТРИИ</h3>
               <button
                 type="button"
                 className="icon-btn"
-                aria-label="Close"
+                aria-label="Закрыть"
                 onClick={() => setOwnerModalOpen(false)}
               >
                 ✕
               </button>
             </div>
             <p className="owner-modal-desc">
-              Public visitors always see simulated mock data. Sign in with your{' '}
-              <code>synapse-dashboard</code> password to unlock real metrics across all 4 departments.
+              Посетители сайта всегда видят демо-данные. Введите пароль от{' '}
+              <code>synapse-dashboard</code>, чтобы открыть реальную статистику по всем 4 отделам.
             </p>
             <input
               type="password"
               className="owner-password-input"
-              placeholder="Dashboard password"
+              placeholder="Пароль дашборда"
               value={ownerPassword}
               onChange={(e) => setOwnerPassword(e.target.value)}
               autoFocus
@@ -563,10 +563,10 @@ export default function App({ onBack } = {}) {
             {ownerError && <div className="owner-error">{ownerError}</div>}
             <div className="owner-modal-actions">
               <button type="button" className="swiss-btn" onClick={() => setOwnerModalOpen(false)}>
-                CANCEL
+                ОТМЕНА
               </button>
               <button type="submit" className="telegram-cta" disabled={ownerLoading}>
-                {ownerLoading ? 'VERIFYING...' : 'UNLOCK REAL DATA'}
+                {ownerLoading ? 'ПРОВЕРКА...' : 'ОТКРЫТЬ РЕАЛЬНЫЕ ДАННЫЕ'}
               </button>
             </div>
           </form>

@@ -45,7 +45,7 @@ export default function DepartmentBoardModal({
       className="dept-modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label={`Department Statistics: ${summary.title}`}
+      aria-label={`Статистика отдела: ${summary.title}`}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose?.();
       }}
@@ -62,7 +62,7 @@ export default function DepartmentBoardModal({
               <span className="dept-color-dot" />
               <span>{summary.code}</span>
               <span className={`dept-mode-badge ${feed?.isMock ? '' : 'is-live'}`}>
-                {feed?.isMock ? 'MOCK DEMO (PUBLIC)' : '● LIVE OWNER (D1)'}
+                {feed?.isMock ? 'ДЕМО-ДАННЫЕ (ПУБЛИЧНО)' : '● ДАННЫЕ ВЛАДЕЛЬЦА (D1)'}
               </span>
             </div>
             <h2 className="dept-modal-title">{summary.title}</h2>
@@ -78,10 +78,10 @@ export default function DepartmentBoardModal({
                   onClick={onSyncCollectors}
                   disabled={ownerState.syncing}
                 >
-                  {ownerState.syncing ? 'SYNCING...' : '↻ SYNC DATA'}
+                  {ownerState.syncing ? 'СИНХР...' : '↻ ОБНОВИТЬ'}
                 </button>
                 <button type="button" className="owner-pill" onClick={onLockOwner}>
-                  LOCK
+                  СКРЫТЬ
                 </button>
               </>
             ) : (
@@ -90,13 +90,13 @@ export default function DepartmentBoardModal({
                 className="telegram-cta dept-unlock-btn"
                 onClick={onOpenOwnerModal}
               >
-                UNLOCK REAL STATS
+                ОТКРЫТЬ РЕАЛЬНЫЕ ДАННЫЕ
               </button>
             )}
             <button
               type="button"
               className="dept-close-btn"
-              aria-label="Close dashboard modal"
+              aria-label="Закрыть дашборд"
               onClick={onClose}
             >
               ✕
@@ -104,7 +104,7 @@ export default function DepartmentBoardModal({
           </div>
         </header>
 
-        <div className="dept-modal-tabs" role="tablist" aria-label="Switch department board">
+        <div className="dept-modal-tabs" role="tablist" aria-label="Переключение отделов">
           {Object.values(DEPARTMENT_VISUALS).map((d) => (
             <button
               key={d.id}
@@ -134,7 +134,7 @@ export default function DepartmentBoardModal({
           <div className="dept-modal-focus-project">
             <div className="dept-modal-focus-head">
               <div>
-                <span className="badge-pill">SELECTED PROJECT</span>
+                <span className="badge-pill">ВЫБРАННЫЙ ПРОЕКТ</span>
                 <h3>{highlightedProject.name}</h3>
               </div>
               <div className="dept-modal-focus-links">
@@ -145,7 +145,7 @@ export default function DepartmentBoardModal({
                     rel="noopener noreferrer"
                     className="swiss-btn"
                   >
-                    GITHUB / REPO ↗
+                    GITHUB / РЕПО ↗
                   </a>
                 )}
                 {highlightedProject.publicUrl && (
@@ -155,19 +155,19 @@ export default function DepartmentBoardModal({
                     rel="noopener noreferrer"
                     className="telegram-cta"
                   >
-                    OPEN PROJECT ↗
+                    ОТКРЫТЬ ПРОЕКТ ↗
                   </a>
                 )}
               </div>
             </div>
             <p className="dept-row-sub">
-              {highlightedProject.description || 'Active production engineering project.'}
+              {highlightedProject.description || 'Активный инженерный проект.'}
             </p>
             <div className="dept-focus-stats mono-num">
-              <span>Release: {highlightedProject.latestRelease || 'v1.0'}</span>
-              <span>Stars: ★ {highlightedProject.stars || 0}</span>
-              <span>Downloads: ↓ {formatCompactNumber(highlightedProject.downloads || 0)}</span>
-              <span>Platform: {highlightedProject.platform || 'oss'}</span>
+              <span>Релиз: {highlightedProject.latestRelease || 'v1.0'}</span>
+              <span>Звёзды: ★ {highlightedProject.stars || 0}</span>
+              <span>Скачивания: ↓ {formatCompactNumber(highlightedProject.downloads || 0)}</span>
+              <span>Платформа: {highlightedProject.platform || 'oss'}</span>
             </div>
           </div>
         )}
@@ -180,11 +180,11 @@ export default function DepartmentBoardModal({
                   <div className="dept-row-head">
                     <strong>{depts.rnd.mynotch.name}</strong>
                     <span className="badge-pill">
-                      {depts.rnd.mynotch.users} installs · +{depts.rnd.mynotch.new7d} (7d)
+                      {depts.rnd.mynotch.users} уст. · +{depts.rnd.mynotch.new7d} (7д)
                     </span>
                   </div>
                   <div className="dept-row-sub">
-                    24h actions: {depts.rnd.mynotch.actions24h} · {depts.rnd.mynotch.extra}
+                    События за 24ч: {depts.rnd.mynotch.actions24h} · {depts.rnd.mynotch.extra}
                   </div>
                 </div>
               )}
@@ -213,11 +213,11 @@ export default function DepartmentBoardModal({
                         </span>
                       </div>
                       <p className="dept-project-desc">
-                        {proj.description || 'Engineering module & repository telemetry.'}
+                        {proj.description || 'Модуль и телеметрия репозитория.'}
                       </p>
                       <div className="dept-project-metrics mono-num">
-                        <span>★ {proj.stars || 0} stars</span>
-                        <span>↓ {formatCompactNumber(proj.downloads || 0)} dl</span>
+                        <span>★ {proj.stars || 0} звёзд</span>
+                        <span>↓ {formatCompactNumber(proj.downloads || 0)} скач.</span>
                         <span>{proj.platform || 'oss'}</span>
                       </div>
                       <div className="dept-project-actions" onClick={(e) => e.stopPropagation()}>
@@ -228,7 +228,7 @@ export default function DepartmentBoardModal({
                             rel="noopener noreferrer"
                             className="inline-link"
                           >
-                            Source ↗
+                            Исходники ↗
                           </a>
                         )}
                         {proj.publicUrl && (
@@ -238,7 +238,7 @@ export default function DepartmentBoardModal({
                             rel="noopener noreferrer"
                             className="inline-link"
                           >
-                            Live App ↗
+                            Открыть ↗
                           </a>
                         )}
                       </div>
@@ -251,7 +251,7 @@ export default function DepartmentBoardModal({
 
           {activeDept === 'content' && (
             <div className="dept-modal-stack">
-              <div className="section-head">MEDIA CHANNELS & AUDIENCE</div>
+              <div className="section-head">МЕДИАКАНАЛЫ И АУДИТОРИЯ</div>
               <div className="dept-modal-grid">
                 {(depts.content?.channels || []).map((ch) => (
                   <div key={`${ch.platform}-${ch.channelKey}`} className="dept-project-card">
@@ -260,12 +260,12 @@ export default function DepartmentBoardModal({
                         {String(ch.platform || '').toUpperCase()} · {ch.channelName}
                       </strong>
                       <span className="badge-pill">
-                        {ch.subscribersDelta7d >= 0 ? `+${ch.subscribersDelta7d}` : ch.subscribersDelta7d} / 7d
+                        {ch.subscribersDelta7d >= 0 ? `+${ch.subscribersDelta7d}` : ch.subscribersDelta7d} / 7д
                       </span>
                     </div>
                     <div className="dept-project-metrics mono-num">
-                      <span>Subs: {formatCompactNumber(ch.subscribers)}</span>
-                      <span>Views: {formatCompactNumber(ch.totalViews)}</span>
+                      <span>Подписчики: {formatCompactNumber(ch.subscribers)}</span>
+                      <span>Просмотры: {formatCompactNumber(ch.totalViews)}</span>
                     </div>
                   </div>
                 ))}
@@ -274,16 +274,16 @@ export default function DepartmentBoardModal({
               {depts.content?.site && (
                 <div className="dept-highlight-card">
                   <div className="dept-row-head">
-                    <strong>Site Telemetry (labnotes.xyz)</strong>
-                    <span className="badge-pill">{formatCompactNumber(depts.content.site.views7d || 0)} views / 7d</span>
+                    <strong>Статистика сайта (labnotes.xyz)</strong>
+                    <span className="badge-pill">{formatCompactNumber(depts.content.site.views7d || 0)} просм. / 7д</span>
                   </div>
                   <div className="dept-row-sub">
-                    Total recorded views: {formatCompactNumber(depts.content.site.totalViews || 0)}
+                    Всего просмотров: {formatCompactNumber(depts.content.site.totalViews || 0)}
                   </div>
                 </div>
               )}
 
-              <div className="section-head">RECENT PRODUCTION PIPELINES</div>
+              <div className="section-head">ПОСЛЕДНИЕ ЗАПУСКИ ПАЙПЛАЙНОВ</div>
               <div className="dept-modal-grid">
                 {(depts.content?.runs || []).map((r) => (
                   <div key={r.id} className="dept-project-card">
@@ -292,7 +292,7 @@ export default function DepartmentBoardModal({
                       <span className="badge-pill">{String(r.status || 'queued').toUpperCase()}</span>
                     </div>
                     <div className="dept-row-sub">
-                      Pipeline: {r.kind} · step {r.currentStep || 1}
+                      Пайплайн: {r.kind} · шаг {r.currentStep || 1}
                     </div>
                   </div>
                 ))}
@@ -305,28 +305,28 @@ export default function DepartmentBoardModal({
               {depts.bots?.funnel && (
                 <div className="dept-highlight-card dept-modal-highlight">
                   <div className="dept-row-head">
-                    <strong>Telegram Funnel (@aidevsecopsbot)</strong>
-                    <span className="badge-pill">{depts.bots.funnel.materialsCount || 0} guides</span>
+                    <strong>Воронка Telegram (@aidevsecopsbot)</strong>
+                    <span className="badge-pill">{depts.bots.funnel.materialsCount || 0} материалов</span>
                   </div>
                   <div className="dept-row-sub">
-                    Total users: {depts.bots.funnel.totalUsers || 0} · Subscribed: {depts.bots.funnel.subscribedCount || 0} · Notifications ON: {depts.bots.funnel.notificationsEnabledCount || 0}
+                    Всего: {depts.bots.funnel.totalUsers || 0} · Подписаны: {depts.bots.funnel.subscribedCount || 0} · Уведомления: {depts.bots.funnel.notificationsEnabledCount || 0}
                   </div>
                 </div>
               )}
 
-              <div className="section-head">ALL TELEGRAM BOTS IN FLEET</div>
+              <div className="section-head">ВСЕ TELEGRAM-БОТЫ В КОНТУРЕ</div>
               <div className="dept-modal-grid">
                 {(depts.bots?.items || []).map((bot) => (
                   <div key={bot.slug} className="dept-project-card">
                     <div className="dept-row-head">
                       <strong>{bot.name}</strong>
-                      <span className="badge-pill">+{bot.new7d || 0} / 7d</span>
+                      <span className="badge-pill">+{bot.new7d || 0} / 7д</span>
                     </div>
-                    <p className="dept-project-desc">{bot.extra || 'Telegram microservice & telemetry'}</p>
+                    <p className="dept-project-desc">{bot.extra || 'Telegram-бот и телеметрия'}</p>
                     <div className="dept-project-metrics mono-num">
-                      <span>Users: {formatCompactNumber(bot.users)}</span>
-                      <span>24h: {bot.actions24h} {bot.actionLabel || 'ops'}</span>
-                      <span>Slug: {bot.slug}</span>
+                      <span>Польз.: {formatCompactNumber(bot.users)}</span>
+                      <span>24ч: {bot.actions24h} {bot.actionLabel || 'опер.'}</span>
+                      <span>{bot.slug}</span>
                     </div>
                   </div>
                 ))}
@@ -338,33 +338,33 @@ export default function DepartmentBoardModal({
             <div className="dept-modal-stack">
               <div className="dept-highlight-card dept-modal-highlight">
                 <div className="dept-row-head">
-                  <strong>Financial & Funnel Breakdown (30d)</strong>
-                  <span className="badge-pill">{depts.ops?.revenue?.conversionRate30d ?? 0}% conv</span>
+                  <strong>Финансы и воронка (30 дней)</strong>
+                  <span className="badge-pill">{depts.ops?.revenue?.conversionRate30d ?? 0}% конв.</span>
                 </div>
                 <div className="dept-focus-stats mono-num">
-                  <span>Gross: ${formatCompactNumber(depts.ops?.revenue?.revenue30d || 0)}</span>
-                  <span>Net: ${formatCompactNumber(depts.ops?.revenue?.net30d || 0)}</span>
-                  <span>Expenses: ${formatCompactNumber(depts.ops?.revenue?.expenses30d || 0)}</span>
-                  <span>Leads: {depts.ops?.revenue?.leads30d ?? 0}</span>
-                  <span>Sales: {depts.ops?.revenue?.sales30d ?? 0}</span>
+                  <span>Выручка: ${formatCompactNumber(depts.ops?.revenue?.revenue30d || 0)}</span>
+                  <span>Чистыми: ${formatCompactNumber(depts.ops?.revenue?.net30d || 0)}</span>
+                  <span>Расходы: ${formatCompactNumber(depts.ops?.revenue?.expenses30d || 0)}</span>
+                  <span>Лиды: {depts.ops?.revenue?.leads30d ?? 0}</span>
+                  <span>Продажи: {depts.ops?.revenue?.sales30d ?? 0}</span>
                 </div>
               </div>
 
-              <div className="section-head">PRODUCTION SERVICES & ENDPOINTS</div>
+              <div className="section-head">ПРОДАКШН-СЕРВИСЫ И ЭНДПОИНТЫ</div>
               <div className="dept-modal-grid">
                 {(depts.ops?.services || []).map((s) => (
                   <div key={s.slug} className="dept-project-card">
                     <div className="dept-row-head">
                       <strong>{s.name || s.slug}</strong>
                       <span className={`status-tag is-${s.lastStatus || 'unknown'}`}>
-                        {String(s.lastStatus || 'up').toUpperCase()}
-                        {s.lastLatencyMs ? ` · ${s.lastLatencyMs}ms` : ''}
+                        {s.lastStatus === 'down' ? 'СБОЙ' : s.lastStatus === 'degraded' ? 'ЛАГ' : 'В СТРОЮ'}
+                        {s.lastLatencyMs ? ` · ${s.lastLatencyMs}мс` : ''}
                       </span>
                     </div>
                     <div className="dept-project-metrics mono-num">
                       <span>DAU: {s.dau || 0}</span>
-                      <span>Req 24h: {formatCompactNumber(s.requests24h || 0)}</span>
-                      <span>Err 24h: {s.errors24h || 0}</span>
+                      <span>Запр. 24ч: {formatCompactNumber(s.requests24h || 0)}</span>
+                      <span>Ошибки 24ч: {s.errors24h || 0}</span>
                     </div>
                     {s.publicUrl && (
                       <div className="dept-project-actions">
@@ -374,7 +374,7 @@ export default function DepartmentBoardModal({
                           rel="noopener noreferrer"
                           className="inline-link"
                         >
-                          Endpoint ↗
+                          Открыть ↗
                         </a>
                       </div>
                     )}

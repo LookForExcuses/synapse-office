@@ -57,22 +57,22 @@ function makeDepartmentBoardTexture(deptId, feed, isSelected) {
   ctx.fillRect(18, 18, 604, 46);
 
   const titles = {
-    rnd: '01 // R&D & OPEN SOURCE',
-    content: '02 // CONTENT & MEDIA LAB',
-    bots: '03 // TELEGRAM BOTS FLEET',
-    ops: '04 // REVENUE & INFRA OPS',
+    rnd: '01 // R&D И OPEN SOURCE',
+    content: '02 // КОНТЕНТ И МЕДИА',
+    bots: '03 // ФЛОТИЛИЯ TG-БОТОВ',
+    ops: '04 // ВЫРУЧКА И СЕРВИСЫ',
   };
 
   ctx.fillStyle = '#fbfaf6';
-  ctx.font = 'bold 21px "JetBrains Mono", monospace';
+  ctx.font = 'bold 20px Inter, -apple-system, sans-serif';
   ctx.fillText(titles[deptId] || deptId.toUpperCase(), 32, 48);
 
   // Mode badge
   ctx.fillStyle = isMock ? '#57534e' : '#15803d';
-  ctx.fillRect(466, 26, 142, 30);
+  ctx.fillRect(442, 26, 166, 30);
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 14px "JetBrains Mono", monospace';
-  ctx.fillText(isMock ? 'MOCK DEMO' : '● LIVE OWNER', 480, 46);
+  ctx.font = 'bold 13px Inter, -apple-system, sans-serif';
+  ctx.fillText(isMock ? 'ДЕМО-ДАННЫЕ' : '● ДАННЫЕ ВЛАДЕЛЬЦА', 454, 46);
 
   const drawKpi = (x, y, w, label, val, accent = '#1c1c1a') => {
     ctx.fillStyle = '#eae6dc';
@@ -80,10 +80,10 @@ function makeDepartmentBoardTexture(deptId, feed, isSelected) {
     ctx.fillStyle = accent;
     ctx.fillRect(x, y, 5, 74);
     ctx.fillStyle = '#686660';
-    ctx.font = 'bold 13px "JetBrains Mono", monospace';
+    ctx.font = 'bold 12px Inter, -apple-system, sans-serif';
     ctx.fillText(label, x + 16, y + 24);
     ctx.fillStyle = '#1c1c1a';
-    ctx.font = 'bold 28px Inter, sans-serif';
+    ctx.font = 'bold 26px Inter, -apple-system, sans-serif';
     ctx.fillText(String(val), x + 16, y + 58);
   };
 
@@ -95,19 +95,19 @@ function makeDepartmentBoardTexture(deptId, feed, isSelected) {
       ctx.fillStyle = row.dot || '#d97706';
       ctx.fillRect(26, y + 11, 10, 10);
       ctx.fillStyle = '#1c1c1a';
-      ctx.font = 'bold 16px Inter, sans-serif';
+      ctx.font = 'bold 15px Inter, -apple-system, sans-serif';
       ctx.fillText(String(row.left || '').slice(0, 28), 46, y + 23);
       ctx.fillStyle = '#5c5b56';
-      ctx.font = '15px "JetBrains Mono", monospace';
+      ctx.font = '14px Inter, -apple-system, sans-serif';
       ctx.fillText(String(row.right || '').slice(0, 24), 390, y + 23);
     });
   };
 
   if (deptId === 'rnd') {
     const rnd = depts.rnd || {};
-    drawKpi(18, 82, 192, 'GITHUB STARS', `★ ${formatCompact(rnd.totalStars ?? feed?.totalStars)}`, '#d97706');
-    drawKpi(224, 82, 192, 'DOWNLOADS', `↓ ${formatCompact(rnd.totalDownloads ?? feed?.totalDownloads)}`, '#0b5d94');
-    drawKpi(430, 82, 192, 'OSS REPOS', `${rnd.repoCount ?? (rnd.items?.length || 0)}`, '#1c1c1a');
+    drawKpi(18, 82, 192, 'ЗВЁЗДЫ GITHUB', `★ ${formatCompact(rnd.totalStars ?? feed?.totalStars)}`, '#d97706');
+    drawKpi(224, 82, 192, 'СКАЧИВАНИЯ', `↓ ${formatCompact(rnd.totalDownloads ?? feed?.totalDownloads)}`, '#0b5d94');
+    drawKpi(430, 82, 192, 'ПРОЕКТЫ OSS', `${rnd.repoCount ?? (rnd.items?.length || 0)}`, '#1c1c1a');
 
     const rows = (rnd.items || []).map((item) => ({
       left: item.name,
@@ -117,25 +117,25 @@ function makeDepartmentBoardTexture(deptId, feed, isSelected) {
     if (rnd.mynotch) {
       rows.unshift({
         left: rnd.mynotch.name,
-        right: `${rnd.mynotch.users} inst · +${rnd.mynotch.new7d} 7d`,
+        right: `${rnd.mynotch.users} уст. · +${rnd.mynotch.new7d} (7д)`,
         dot: '#0b5d94',
       });
     }
     drawListRows(rows);
   } else if (deptId === 'content') {
     const c = depts.content || {};
-    drawKpi(18, 82, 192, 'CHANNEL VIEWS', formatCompact(c.totalViews ?? feed?.totalViews), '#0284c7');
-    drawKpi(224, 82, 192, 'SUBSCRIBERS', formatCompact(c.totalSubscribers ?? 0), '#d97706');
-    drawKpi(430, 82, 192, 'SITE 7D', formatCompact(c.siteViews7d ?? 0), '#15803d');
+    drawKpi(18, 82, 192, 'ПРОСМОТРЫ', formatCompact(c.totalViews ?? feed?.totalViews), '#0284c7');
+    drawKpi(224, 82, 192, 'ПОДПИСЧИКИ', formatCompact(c.totalSubscribers ?? 0), '#d97706');
+    drawKpi(430, 82, 192, 'САЙТ ЗА 7Д', formatCompact(c.siteViews7d ?? 0), '#15803d');
 
     const rows = (c.channels || []).map((ch) => ({
       left: `${String(ch.platform || '').toUpperCase()} · ${ch.channelName}`,
-      right: `${formatCompact(ch.subscribers)} subs`,
+      right: `${formatCompact(ch.subscribers)} подп.`,
       dot: '#0284c7',
     }));
     if (c.runs?.[0]) {
       rows.push({
-        left: `RUN: ${c.runs[0].topic || c.runs[0].kind}`,
+        left: `ПАЙПЛАЙН: ${c.runs[0].topic || c.runs[0].kind}`,
         right: String(c.runs[0].status || 'queued').toUpperCase(),
         dot: '#d97706',
       });
@@ -144,13 +144,13 @@ function makeDepartmentBoardTexture(deptId, feed, isSelected) {
   } else if (deptId === 'bots') {
     const b = depts.bots || {};
     const totals = b.totals || {};
-    drawKpi(18, 82, 192, 'FLEET USERS', formatCompact(totals.totalUsers ?? 0), '#7c3aed');
-    drawKpi(224, 82, 192, 'ACTIONS / 24H', formatCompact(totals.actions24h ?? 0), '#d97706');
+    drawKpi(18, 82, 192, 'ПОЛЬЗОВАТЕЛИ', formatCompact(totals.totalUsers ?? 0), '#7c3aed');
+    drawKpi(224, 82, 192, 'ОПЕРАЦИИ / 24Ч', formatCompact(totals.actions24h ?? 0), '#d97706');
     drawKpi(430, 82, 192, 'TG STARS', `★ ${formatCompact(totals.totalStars ?? 0)}`, '#15803d');
 
     const rows = (b.items || []).map((bot) => ({
       left: bot.name,
-      right: `${formatCompact(bot.users)} usr · +${bot.new7d} 7d`,
+      right: `${formatCompact(bot.users)} пол. · +${bot.new7d} (7д)`,
       dot: '#7c3aed',
     }));
     drawListRows(rows);
@@ -158,13 +158,13 @@ function makeDepartmentBoardTexture(deptId, feed, isSelected) {
     const ops = depts.ops || {};
     const rev = ops.revenue || {};
     const srv = ops.servicesSummary || {};
-    drawKpi(18, 82, 192, 'REVENUE 30D', `$${formatCompact(rev.revenue30d ?? 0)}`, '#15803d');
-    drawKpi(224, 82, 192, 'LEADS / SALES', `${rev.leads30d ?? 0} / ${rev.sales30d ?? 0}`, '#d97706');
-    drawKpi(430, 82, 192, 'SERVICES UP', `${srv.up ?? 0} / ${srv.total ?? 0}`, '#0b5d94');
+    drawKpi(18, 82, 192, 'ВЫРУЧКА 30Д', `$${formatCompact(rev.revenue30d ?? 0)}`, '#15803d');
+    drawKpi(224, 82, 192, 'ЛИДЫ / ПРОДАЖИ', `${rev.leads30d ?? 0} / ${rev.sales30d ?? 0}`, '#d97706');
+    drawKpi(430, 82, 192, 'СЕРВИСЫ В СТРОЮ', `${srv.up ?? 0} / ${srv.total ?? 0}`, '#0b5d94');
 
     const rows = (ops.services || []).map((s) => ({
       left: s.name || s.slug,
-      right: `${String(s.lastStatus || 'up').toUpperCase()} · ${s.lastLatencyMs ? `${s.lastLatencyMs}ms` : `${formatCompact(s.dau)} dau`}`,
+      right: `${s.lastStatus === 'down' ? 'СБОЙ' : s.lastStatus === 'degraded' ? 'ЛАГ' : 'В СТРОЮ'} · ${s.lastLatencyMs ? `${s.lastLatencyMs}мс` : `${formatCompact(s.dau)} DAU`}`,
       dot: s.lastStatus === 'down' ? '#dc2626' : s.lastStatus === 'degraded' ? '#d97706' : '#16a34a',
     }));
     drawListRows(rows);
@@ -1009,7 +1009,7 @@ export default function SwissLabScene({
               {hoverDeptSummary.code}
             </span>
             <span className={`dept-mode-badge ${hoverDeptSummary.isMock ? '' : 'is-live'}`}>
-              {hoverDeptSummary.isMock ? 'MOCK' : 'LIVE'}
+              {hoverDeptSummary.isMock ? 'ДЕМО' : 'ЖИВЫЕ'}
             </span>
           </div>
           <div className="board-hover-kpis">
@@ -1042,15 +1042,15 @@ export default function SwissLabScene({
           <div className="board-hover-head">
             <span className="board-hover-code">
               <span className="board-hover-dot" />
-              PROJECT SHOWCASE
+              ВИТРИНА ПРОЕКТА
             </span>
             <span className="badge-pill">{hoverProject.latestRelease || 'v1.0'}</span>
           </div>
           <div className="board-hover-proj-title">{hoverProject.name}</div>
           <div className="board-hover-proj-desc">{hoverProject.description}</div>
           <div className="board-hover-proj-stats mono-num">
-            <span>★ {hoverProject.stars || 0} stars</span>
-            <span>↓ {formatCompactNumber(hoverProject.downloads || 0)} dl</span>
+            <span>★ {hoverProject.stars || 0} звёзд</span>
+            <span>↓ {formatCompactNumber(hoverProject.downloads || 0)} скач.</span>
             <span>{hoverProject.platform || 'oss'}</span>
           </div>
           <div className="board-hover-cta">Кликните, чтобы открыть карточку проекта ↗</div>

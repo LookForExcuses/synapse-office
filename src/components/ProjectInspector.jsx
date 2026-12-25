@@ -42,15 +42,15 @@ function DepartmentDashboardPanel({ deptId, feed, onSelectProject, selectedProje
       <div className="dept-panel">
         <div className="dept-kpi-grid">
           <div className="dept-kpi">
-            <span>STARS</span>
+            <span>ЗВЁЗДЫ</span>
             <strong>★ {Number(rnd.totalStars || 0).toLocaleString('en-US')}</strong>
           </div>
           <div className="dept-kpi">
-            <span>DOWNLOADS</span>
+            <span>СКАЧИВАНИЯ</span>
             <strong>↓ {formatCompact(rnd.totalDownloads || 0)}</strong>
           </div>
           <div className="dept-kpi">
-            <span>REPOS</span>
+            <span>РЕПО</span>
             <strong>{rnd.repoCount || items.length}</strong>
           </div>
         </div>
@@ -58,10 +58,10 @@ function DepartmentDashboardPanel({ deptId, feed, onSelectProject, selectedProje
           <div className="dept-highlight-card">
             <div className="dept-row-head">
               <strong>{rnd.mynotch.name}</strong>
-              <span className="badge-pill">{rnd.mynotch.users} installs</span>
+              <span className="badge-pill">{rnd.mynotch.users} уст.</span>
             </div>
             <div className="dept-row-sub">
-              +{rnd.mynotch.new7d} (7d) · {rnd.mynotch.actions24h} events/24h · {rnd.mynotch.extra}
+              +{rnd.mynotch.new7d} (7д) · {rnd.mynotch.actions24h} событ./24ч · {rnd.mynotch.extra}
             </div>
           </div>
         )}
@@ -95,19 +95,19 @@ function DepartmentDashboardPanel({ deptId, feed, onSelectProject, selectedProje
       <div className="dept-panel">
         <div className="dept-kpi-grid">
           <div className="dept-kpi">
-            <span>VIEWS</span>
+            <span>ПРОСМОТРЫ</span>
             <strong>{formatCompact(c.totalViews || 0)}</strong>
           </div>
           <div className="dept-kpi">
-            <span>SUBS</span>
+            <span>ПОДПИСЧИКИ</span>
             <strong>{formatCompact(c.totalSubscribers || 0)}</strong>
           </div>
           <div className="dept-kpi">
-            <span>SITE 7D</span>
+            <span>САЙТ 7Д</span>
             <strong>{formatCompact(c.siteViews7d || 0)}</strong>
           </div>
         </div>
-        <div className="section-head">CHANNELS</div>
+        <div className="section-head">КАНАЛЫ</div>
         <ul className="dept-list">
           {channels.map((ch) => (
             <li key={`${ch.platform}-${ch.channelKey}`} className="dept-card-row">
@@ -115,17 +115,17 @@ function DepartmentDashboardPanel({ deptId, feed, onSelectProject, selectedProje
                 <strong>
                   {String(ch.platform || '').toUpperCase()} · {ch.channelName}
                 </strong>
-                <span className="mono-num">{formatCompact(ch.subscribers)} subs</span>
+                <span className="mono-num">{formatCompact(ch.subscribers)} подп.</span>
               </div>
               <div className="dept-row-sub">
-                Views: {formatCompact(ch.totalViews)} · Δ7d: {ch.subscribersDelta7d >= 0 ? `+${ch.subscribersDelta7d}` : ch.subscribersDelta7d}
+                Просмотры: {formatCompact(ch.totalViews)} · Δ7д: {ch.subscribersDelta7d >= 0 ? `+${ch.subscribersDelta7d}` : ch.subscribersDelta7d}
               </div>
             </li>
           ))}
         </ul>
         {Array.isArray(c.runs) && c.runs.length > 0 && (
           <>
-            <div className="section-head">PIPELINE RUNS</div>
+            <div className="section-head">ЗАПУСКИ ПАЙПЛАЙНОВ</div>
             <ul className="dept-list">
               {c.runs.slice(0, 3).map((r) => (
                 <li key={r.id} className="dept-card-row">
@@ -134,7 +134,7 @@ function DepartmentDashboardPanel({ deptId, feed, onSelectProject, selectedProje
                     <span className="badge-pill">{String(r.status || 'queued').toUpperCase()}</span>
                   </div>
                   <div className="dept-row-sub">
-                    {r.kind} · step {r.currentStep || 1}
+                    {r.kind} · шаг {r.currentStep || 1}
                   </div>
                 </li>
               ))}
@@ -153,11 +153,11 @@ function DepartmentDashboardPanel({ deptId, feed, onSelectProject, selectedProje
       <div className="dept-panel">
         <div className="dept-kpi-grid">
           <div className="dept-kpi">
-            <span>BOTS</span>
+            <span>БОТЫ</span>
             <strong>{totals.botsCount ?? bots.length}</strong>
           </div>
           <div className="dept-kpi">
-            <span>USERS</span>
+            <span>ПОЛЬЗОВАТЕЛИ</span>
             <strong>{formatCompact(totals.totalUsers || 0)}</strong>
           </div>
           <div className="dept-kpi">
@@ -165,18 +165,18 @@ function DepartmentDashboardPanel({ deptId, feed, onSelectProject, selectedProje
             <strong>★ {formatCompact(totals.totalStars || 0)}</strong>
           </div>
         </div>
-        <div className="section-head">BOT FLEET TELEMETRY</div>
+        <div className="section-head">ТЕЛЕМЕТРИЯ БОТОВ</div>
         <ul className="dept-list">
           {bots.map((bot) => (
             <li key={bot.slug} className="dept-card-row">
               <div className="dept-row-head">
                 <strong>{bot.name}</strong>
                 <span className="mono-num">
-                  {formatCompact(bot.users)} usr (+{bot.new7d})
+                  {formatCompact(bot.users)} пол. (+{bot.new7d})
                 </span>
               </div>
               <div className="dept-row-sub">
-                24h: {bot.actions24h} {bot.actionLabel || 'ops'} · {bot.extra}
+                24ч: {bot.actions24h} {bot.actionLabel || 'опер.'} · {bot.extra}
               </div>
             </li>
           ))}
@@ -184,11 +184,11 @@ function DepartmentDashboardPanel({ deptId, feed, onSelectProject, selectedProje
         {b.funnel && (
           <div className="dept-highlight-card">
             <div className="dept-row-head">
-              <strong>@aidevsecopsbot Funnel</strong>
-              <span className="badge-pill">{b.funnel.materialsCount || 0} guides</span>
+              <strong>Воронка @aidevsecopsbot</strong>
+              <span className="badge-pill">{b.funnel.materialsCount || 0} гайдов</span>
             </div>
             <div className="dept-row-sub">
-              Subs: {b.funnel.subscribedCount || 0}/{b.funnel.totalUsers || 0} · Notify: {b.funnel.notificationsEnabledCount || 0}
+              Подп.: {b.funnel.subscribedCount || 0}/{b.funnel.totalUsers || 0} · Уведом.: {b.funnel.notificationsEnabledCount || 0}
             </div>
           </div>
         )}
@@ -205,42 +205,42 @@ function DepartmentDashboardPanel({ deptId, feed, onSelectProject, selectedProje
       <div className="dept-panel">
         <div className="dept-kpi-grid">
           <div className="dept-kpi">
-            <span>REV 30D</span>
+            <span>ВЫРУЧКА 30Д</span>
             <strong>${formatCompact(rev.revenue30d || 0)}</strong>
           </div>
           <div className="dept-kpi">
-            <span>NET 30D</span>
+            <span>ЧИСТЫМИ 30Д</span>
             <strong>${formatCompact(rev.net30d || 0)}</strong>
           </div>
           <div className="dept-kpi">
-            <span>UPTIME</span>
+            <span>АПТАЙМ</span>
             <strong>
-              {srvSummary.up ?? 0}/{srvSummary.total ?? services.length} UP
+              {srvSummary.up ?? 0}/{srvSummary.total ?? services.length} В СТРОЮ
             </strong>
           </div>
         </div>
         <div className="dept-highlight-card">
           <div className="dept-row-head">
-            <strong>Funnel 30d</strong>
-            <span className="badge-pill">{rev.conversionRate30d ?? 0}% conv</span>
+            <strong>Воронка 30д</strong>
+            <span className="badge-pill">{rev.conversionRate30d ?? 0}% конв.</span>
           </div>
           <div className="dept-row-sub">
-            Leads: {rev.leads30d ?? 0} · Sales: {rev.sales30d ?? 0} · Expenses: ${rev.expenses30d ?? 0}
+            Лиды: {rev.leads30d ?? 0} · Продажи: {rev.sales30d ?? 0} · Расходы: ${rev.expenses30d ?? 0}
           </div>
         </div>
-        <div className="section-head">INFRA & SERVICES HEALTH</div>
+        <div className="section-head">СЕРВИСЫ И ИНФРАСТРУКТУРА</div>
         <ul className="dept-list">
           {services.slice(0, 6).map((s) => (
             <li key={s.slug} className="dept-card-row">
               <div className="dept-row-head">
                 <strong>{s.name || s.slug}</strong>
                 <span className={`status-tag is-${s.lastStatus || 'unknown'}`}>
-                  {String(s.lastStatus || 'up').toUpperCase()}
-                  {s.lastLatencyMs ? ` · ${s.lastLatencyMs}ms` : ''}
+                  {s.lastStatus === 'down' ? 'СБОЙ' : s.lastStatus === 'degraded' ? 'ЛАГ' : 'В СТРОЮ'}
+                  {s.lastLatencyMs ? ` · ${s.lastLatencyMs}мс` : ''}
                 </span>
               </div>
               <div className="dept-row-sub">
-                DAU: {s.dau || 0} · Req 24h: {formatCompact(s.requests24h || 0)} · Err: {s.errors24h || 0}
+                DAU: {s.dau || 0} · Запр. 24ч: {formatCompact(s.requests24h || 0)} · Ошибки: {s.errors24h || 0}
               </div>
             </li>
           ))}
@@ -292,16 +292,16 @@ export default function ProjectInspector({
       : agents.filter((a) => a.department === activeDepartment);
   const selectedAgent = agents.find((a) => a.id === selectedAgentId) || null;
 
-  const deptLabel = DEPARTMENTS[activeDepartment]?.code || 'CAMPUS // ALL WINGS';
+  const deptLabel = DEPARTMENTS[activeDepartment]?.code || 'КАМПУС // ВСЕ ОТДЕЛЫ';
   const showDeptDashboard = activeDepartment !== 'all' ? activeDepartment : 'ops';
 
   return (
-    <aside className="inspector-panel" aria-label="Project Inspector">
+    <aside className="inspector-panel" aria-label="Инспектор отдела">
       <div className="inspector-header">
         <div>
-          <h2 className="inspector-title">DEPARTMENT INSPECTOR</h2>
+          <h2 className="inspector-title">ИНСПЕКТОР ОТДЕЛА</h2>
           <p className="inspector-subtitle">
-            {deptLabel} · {feed.isMock ? 'MOCK DEMO' : 'OWNER LIVE'}
+            {deptLabel} · {feed.isMock ? 'ДЕМО' : 'ВЛАДЕЛЕЦ'}
           </p>
         </div>
         {ownerState.isOwner ? (
@@ -311,17 +311,17 @@ export default function ProjectInspector({
               className="owner-pill is-live"
               onClick={onSyncCollectors}
               disabled={ownerState.syncing}
-              title="Run live cloud collectors now"
+              title="Запустить сборщики телеметрии сейчас"
             >
-              {ownerState.syncing ? 'SYNCING...' : '↻ SYNC'}
+              {ownerState.syncing ? 'СИНХР...' : '↻ СИНХР'}
             </button>
             <button
               type="button"
               className="owner-pill"
               onClick={onLockOwner}
-              title="Lock and return to public mock demo"
+              title="Скрыть и вернуться к публичному демо"
             >
-              LOCK
+              СКРЫТЬ
             </button>
           </div>
         ) : (
@@ -329,35 +329,35 @@ export default function ProjectInspector({
             type="button"
             className="owner-pill"
             onClick={onOpenOwnerModal}
-            title="Unlock private real telemetry (Owner only)"
+            title="Открыть реальную статистику (только для владельца)"
           >
-            OWNER LOGIN
+            ВХОД ВЛАДЕЛЬЦА
           </button>
         )}
       </div>
 
       <div className="metrics-table">
         <div className="metric-row">
-          <span className="metric-key">DATA MODE:</span>
+          <span className="metric-key">РЕЖИМ ДАННЫХ:</span>
           <span className="metric-val status-inline">
             <span className={`dot-amber ${feed.isMock ? '' : 'is-green'}`} />
-            {feed.isMock ? 'MOCK DEMO (PUBLIC)' : 'SYNAPSE LIVE (OWNER)'}
+            {feed.isMock ? 'ДЕМО-РЕЖИМ (ПУБЛИЧНО)' : 'SYNAPSE LIVE (ВЛАДЕЛЕЦ)'}
           </span>
         </div>
         <div className="metric-row">
-          <span className="metric-key">R&D STARS:</span>
+          <span className="metric-key">ЗВЁЗДЫ R&D:</span>
           <span className="metric-val mono-num">★ {Number(feed.totalStars || 0).toLocaleString('en-US')}</span>
         </div>
         <div className="metric-row">
-          <span className="metric-key">BOTS FLEET:</span>
+          <span className="metric-key">TG-БОТЫ:</span>
           <span className="metric-val mono-num">
-            {feed.botsCount || 0} bots · {formatCompact(feed.botsUsers || 0)} usr
+            {feed.botsCount || 0} ботов · {formatCompact(feed.botsUsers || 0)} пол.
           </span>
         </div>
         <div className="metric-row">
-          <span className="metric-key">REV / SERVICES:</span>
+          <span className="metric-key">ВЫРУЧКА / СЕРВИСЫ:</span>
           <span className="metric-val mono-num">
-            ${formatCompact(feed.revenue30d || 0)} · {feed.activeServicesUp ?? 0}/{feed.activeServicesTotal ?? 0} UP
+            ${formatCompact(feed.revenue30d || 0)} · {feed.activeServicesUp ?? 0}/{feed.activeServicesTotal ?? 0} В СТРОЮ
           </span>
         </div>
       </div>
@@ -374,12 +374,12 @@ export default function ProjectInspector({
           <path d={line} className="sparkline-path" />
         </svg>
         <div className="sparkline-caption">
-          <span>TRAFFIC & RUNS / 7D</span>
-          <span className="mono-num">{feed.isMock ? 'MOCK SNAPSHOT' : 'D1 REALTIME'}</span>
+          <span>ТРАФИК И ЗАПУСКИ / 7Д</span>
+          <span className="mono-num">{feed.isMock ? 'ДЕМО-СНИМОК' : 'D1 РЕАЛЬНОЕ ВРЕМЯ'}</span>
         </div>
       </div>
 
-      <div className="subtabs-bar" role="tablist" aria-label="Inspector view">
+      <div className="subtabs-bar" role="tablist" aria-label="Раздел инспектора">
         <button
           type="button"
           role="tab"
@@ -387,7 +387,7 @@ export default function ProjectInspector({
           className={`subtab-btn ${effectiveTab === 'dept' ? 'is-active' : ''}`}
           onClick={() => setDrawerTab('dept')}
         >
-          DEPT DASHBOARD
+          ДАШБОРД
         </button>
         <button
           type="button"
@@ -396,7 +396,7 @@ export default function ProjectInspector({
           className={`subtab-btn ${effectiveTab === 'agents' ? 'is-active' : ''}`}
           onClick={() => setDrawerTab('agents')}
         >
-          AGENTS ({visibleAgents.length})
+          АГЕНТЫ ({visibleAgents.length})
         </button>
         <button
           type="button"
@@ -405,7 +405,7 @@ export default function ProjectInspector({
           className={`subtab-btn ${effectiveTab === 'sandbox' ? 'is-active' : ''}`}
           onClick={() => setDrawerTab('sandbox')}
         >
-          SANDBOX
+          СЦЕНАРИИ
         </button>
       </div>
 
@@ -430,7 +430,7 @@ export default function ProjectInspector({
             className="open-full-board-btn"
             onClick={() => onOpenDepartmentBoard?.(showDeptDashboard)}
           >
-            ⛶ OPEN FULL {DEPARTMENTS[showDeptDashboard]?.label?.toUpperCase() || 'DEPT'} DASHBOARD ↗
+            ⛶ ОТКРЫТЬ ПОЛНЫЙ ДАШБОРД ({DEPARTMENTS[showDeptDashboard]?.label?.toUpperCase() || 'ОТДЕЛ'}) ↗
           </button>
           <DepartmentDashboardPanel
             deptId={showDeptDashboard}
@@ -526,13 +526,13 @@ export default function ProjectInspector({
         <div className="footer-actions-row">
           <div className="footer-btn-pair">
             <button type="button" className="swiss-btn" onClick={onExportData}>
-              EXPORT DATA
+              ЭКСПОРТ JSON
             </button>
             <button type="button" className="swiss-btn" onClick={onRebootInstance}>
-              REBOOT INSTANCE
+              ПЕРЕЗАПУСК
             </button>
           </div>
-          <span className="sync-caption">LAST SYNC: {lastSyncSec}S AGO</span>
+          <span className="sync-caption">ОБНОВЛЕНО: {lastSyncSec}С НАЗАД</span>
         </div>
 
         <div className="footer-links-row">
