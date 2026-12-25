@@ -8,6 +8,8 @@ import {
   formatCompactNumber,
   getDepartmentPreviewSummary,
 } from '../lib/departmentViewModel';
+import { buildFurnitureGroup } from '../lib/officeFurniture';
+import { INTERIOR_STYLES, isFurniturePlacementValid } from '../lib/officeLayout';
 
 const THEME_PALETTES = {
   light: {
@@ -248,6 +250,10 @@ export default function SwissLabScene({
   theme = 'light',
   agents = [],
   feed = { projects: [], departments: {}, isMock: true },
+  layoutItems = [],
+  interiorStyle = 'swiss',
+  editLayoutMode = false,
+  selectedFurnitureId = null,
   activeDepartment = 'all',
   selectedAgentId,
   selectedProjectSlug,
@@ -257,11 +263,17 @@ export default function SwissLabScene({
   onSelectDepartment,
   onOpenDepartmentBoard,
   onOpenProjectBoard,
+  onSelectFurniture,
+  onMoveFurniture,
   cameraCommand,
 }) {
   const containerRef = useRef(null);
   const agentsRef = useRef(agents);
   const feedRef = useRef(feed);
+  const layoutItemsRef = useRef(layoutItems);
+  const interiorStyleRef = useRef(interiorStyle);
+  const editLayoutModeRef = useRef(editLayoutMode);
+  const selectedFurnitureRef = useRef(selectedFurnitureId);
   const selectedAgentRef = useRef(selectedAgentId);
   const selectedProjectRef = useRef(selectedProjectSlug);
   const showLabelsRef = useRef(showLabels);
@@ -273,6 +285,8 @@ export default function SwissLabScene({
     onSelectDepartment,
     onOpenDepartmentBoard,
     onOpenProjectBoard,
+    onSelectFurniture,
+    onMoveFurniture,
   });
   const sceneApiRef = useRef(null);
 
@@ -282,6 +296,10 @@ export default function SwissLabScene({
 
   agentsRef.current = agents;
   feedRef.current = feed;
+  layoutItemsRef.current = layoutItems;
+  interiorStyleRef.current = interiorStyle;
+  editLayoutModeRef.current = editLayoutMode;
+  selectedFurnitureRef.current = selectedFurnitureId;
   selectedAgentRef.current = selectedAgentId;
   selectedProjectRef.current = selectedProjectSlug;
   showLabelsRef.current = showLabels;
@@ -292,6 +310,8 @@ export default function SwissLabScene({
     onSelectDepartment,
     onOpenDepartmentBoard,
     onOpenProjectBoard,
+    onSelectFurniture,
+    onMoveFurniture,
   };
 
   useEffect(() => {
@@ -559,6 +579,15 @@ export default function SwissLabScene({
 
     const loader = new GLTFLoader();
     let disposed = false;
+    let roomFloorMesh = null;
+
+    const applyStyleToRoom = (styleId) => {
+      const style = INTERIOR_STYLES[styleId] || INTERIOR_STYLES.swiss;
+      if (roomFloorMesh && roomFloorMesh.material) {
+        roomFloorMesh.material.color.setHex(style.floorBg);
+        roomFloorMesh.material.needsUpdate = true;
+      }
+    };
 
     loader.load('/models/swiss_office_room.glb', (gltf) => {
       if (disposed) return;
@@ -567,10 +596,45 @@ export default function SwissLabScene({
         if (child.isMesh) {
           child.castShadow = true;
           child.receiveShadow = true;
+          if (child.name === 'FloorSlab') {
+            roomFloorMesh = child;
+            child.material = child.material.clone();
+          }
         }
       });
+      applyStyleToRoom(interiorStyleRef.current);
       officeGroup.add(room);
     });
+
+    const furnitureGroup = new THREE.Group();
+    officeGroup.add(furnitureGroup);
+    const furnitureMeshes = new Map();
+
+    const syncFurniture = (items = [], styleId = 'swiss', isEditMode = false, selectedId = null) => {
+      while (furnitureGroup.children.length > 0) {
+        furnitureGroup.remove(furnitureGroup.children[0]);
+      }
+      furnitureMeshes.clear();
+      items.forEach((item) => {
+        const isSel = isEditMode && selectedId === item.id;
+        const valid = isSel ? isFurniturePlacementValid(item, items) : true;
+        const grp = buildFurnitureGroup(item, styleId, {
+          isSelected: isSel,
+          isValid: valid,
+          editMode: isEditMode,
+        });
+        furnitureGroup.add(grp);
+        furnitureMeshes.set(item.id, grp);
+      });
+      applyStyleToRoom(styleId);
+    };
+
+    syncFurniture(
+      layoutItemsRef.current,
+      interiorStyleRef.current,
+      editLayoutModeRef.current,
+      selectedFurnitureRef.current
+    );
 
     const agentInstances = new Map();
 
@@ -617,10 +681,23 @@ export default function SwissLabScene({
               node.receiveShadow = true;
               node.userData.agentId = agent.id;
             }
-            if (['LeftArm', 'RightArm', 'LeftLeg', 'RightLeg', 'Head', 'Hips'].includes(node.name)) {
+            if (
+              [
+                'LeftArm',
+                'RightArm',
+                'LeftLeg',
+                'RightLeg',
+                'LeftKnee',
+                'RightKnee',
+                'Head',
+                'Hips',
+                'TabletProp',
+              ].includes(node.name)
+            ) {
               entry.pivots[node.name] = node;
               entry.pivots[`${node.name}_baseRotX`] = node.rotation.x;
               entry.pivots[`${node.name}_baseRotY`] = node.rotation.y;
+              entry.pivots[`${node.name}_basePosY`] = node.position.y;
             }
           });
           holder.add(model);
@@ -632,8 +709,22 @@ export default function SwissLabScene({
 
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
+    const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const floorIntersect = new THREE.Vector3();
     const interactableBoards = boardMeshes.map((b) => b.group);
     let pointerDownClient = null;
+    let dragState = null;
+
+    const projectToFloor = (event) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      if (raycaster.ray.intersectPlane(floorPlane, floorIntersect)) {
+        return { x: floorIntersect.x, z: floorIntersect.z };
+      }
+      return null;
+    };
 
     const pickTarget = (event) => {
       const rect = renderer.domElement.getBoundingClientRect();
@@ -641,15 +732,23 @@ export default function SwissLabScene({
       pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
 
-      const roots = [
-        ...Array.from(agentInstances.values()).map((a) => a.holder),
-        ...interactableBoards,
-        ...showcaseCards,
-      ];
+      const roots = editLayoutModeRef.current
+        ? [furnitureGroup]
+        : [
+            ...Array.from(agentInstances.values()).map((a) => a.holder),
+            ...interactableBoards,
+            ...showcaseCards,
+          ];
       const hits = raycaster.intersectObjects(roots, true);
       if (!hits.length) return null;
       let cur = hits[0].object;
-      while (cur && !cur.userData?.agentId && !cur.userData?.projectSlug && !cur.userData?.departmentId) {
+      while (
+        cur &&
+        !cur.userData?.furnitureId &&
+        !cur.userData?.agentId &&
+        !cur.userData?.projectSlug &&
+        !cur.userData?.departmentId
+      ) {
         cur = cur.parent;
       }
       if (!cur?.userData) return null;
@@ -664,19 +763,54 @@ export default function SwissLabScene({
 
     const handlePointerDown = (event) => {
       pointerDownClient = { x: event.clientX, y: event.clientY };
+
+      if (editLayoutModeRef.current) {
+        const hit = pickTarget(event);
+        if (hit?.furnitureId) {
+          const item = layoutItemsRef.current.find((f) => f.id === hit.furnitureId);
+          const floorPt = projectToFloor(event);
+          if (item && floorPt) {
+            controls.enabled = false;
+            dragState = {
+              id: item.id,
+              offsetX: item.x - floorPt.x,
+              offsetZ: item.z - floorPt.z,
+              lastValidX: item.x,
+              lastValidZ: item.z,
+              moved: false,
+            };
+            callbacksRef.current.onSelectFurniture?.(item.id);
+          }
+        }
+      }
     };
 
     const handlePointerUp = (event) => {
+      if (dragState) {
+        controls.enabled = true;
+        const finished = dragState;
+        dragState = null;
+        pointerDownClient = null;
+        if (finished.moved) {
+          callbacksRef.current.onMoveFurniture?.(finished.id, finished.lastValidX, finished.lastValidZ);
+        }
+        return;
+      }
+
       if (!pointerDownClient) return;
       const moveDist = Math.hypot(
         event.clientX - pointerDownClient.x,
         event.clientY - pointerDownClient.y
       );
       pointerDownClient = null;
-      // Ignore camera orbit drags; only trigger clicks on clean taps (< 6px)
       if (moveDist > 6) return;
 
       const hit = pickTarget(event);
+      if (editLayoutModeRef.current) {
+        if (hit?.furnitureId) callbacksRef.current.onSelectFurniture?.(hit.furnitureId);
+        return;
+      }
+
       if (hit?.agentId && callbacksRef.current.onSelectAgent) {
         callbacksRef.current.onSelectAgent(hit.agentId);
       } else if (hit?.departmentId) {
@@ -695,11 +829,30 @@ export default function SwissLabScene({
     };
 
     const handlePointerMove = (event) => {
+      if (dragState && editLayoutModeRef.current) {
+        const floorPt = projectToFloor(event);
+        const item = layoutItemsRef.current.find((f) => f.id === dragState.id);
+        const grp = furnitureMeshes.get(dragState.id);
+        if (floorPt && item && grp) {
+          const snapX = Math.round((floorPt.x + dragState.offsetX) * 4) / 4;
+          const snapZ = Math.round((floorPt.z + dragState.offsetZ) * 4) / 4;
+          grp.position.set(snapX, 0, snapZ);
+          dragState.moved = true;
+          const candidate = { ...item, x: snapX, z: snapZ };
+          if (isFurniturePlacementValid(candidate, layoutItemsRef.current)) {
+            dragState.lastValidX = snapX;
+            dragState.lastValidZ = snapZ;
+          }
+        }
+        renderer.domElement.style.cursor = 'grabbing';
+        return;
+      }
+
       const hit = pickTarget(event);
       renderer.domElement.style.cursor = hit ? 'pointer' : 'grab';
       setHoveredAgent(hit?.agentId || null);
 
-      if (hit?.departmentId) {
+      if (!editLayoutModeRef.current && hit?.departmentId) {
         const nextHover = {
           type: 'dept',
           id: hit.departmentId,
@@ -710,7 +863,7 @@ export default function SwissLabScene({
         };
         hoveredTargetRef.current = nextHover;
         setHoveredBoard(nextHover);
-      } else if (hit?.projectSlug) {
+      } else if (!editLayoutModeRef.current && hit?.projectSlug) {
         const nextHover = {
           type: 'project',
           slug: hit.projectSlug,
@@ -728,6 +881,10 @@ export default function SwissLabScene({
     };
 
     const handlePointerLeave = () => {
+      if (dragState) {
+        controls.enabled = true;
+        dragState = null;
+      }
       renderer.domElement.style.cursor = 'grab';
       setHoveredAgent(null);
       if (hoveredTargetRef.current) {
@@ -757,6 +914,7 @@ export default function SwissLabScene({
 
     sceneApiRef.current = {
       syncAgents,
+      syncFurniture,
       zoomBy: (factor) => {
         camera.zoom = THREE.MathUtils.clamp(camera.zoom * factor, 0.55, 2.6);
         camera.updateProjectionMatrix();
@@ -873,32 +1031,67 @@ export default function SwissLabScene({
         const isSelected = selectedAgentRef.current === agent.id;
         ring.material.opacity = isSelected ? 0.78 : 0.0;
 
-        const { LeftArm, RightArm, LeftLeg, RightLeg, Head } = pivots;
+        const { LeftArm, RightArm, LeftLeg, RightLeg, LeftKnee, RightKnee, Head, Hips, TabletProp } = pivots;
+        const targetHipY = agent.seated ? 0.50 : (pivots.Hips_basePosY ?? 0.78);
+        if (Hips) {
+          Hips.position.y += (targetHipY - Hips.position.y) * 0.22;
+        }
+        if (TabletProp) {
+          TabletProp.visible = !agent.seated;
+        }
+
         if (agent.state === 'walking') {
           const swing = Math.sin(t * 7.5 + idx) * 0.42;
           if (LeftLeg) LeftLeg.rotation.x = swing;
           if (RightLeg) RightLeg.rotation.x = -swing;
+          if (LeftKnee) LeftKnee.rotation.x = 0;
+          if (RightKnee) RightKnee.rotation.x = 0;
           if (LeftArm) LeftArm.rotation.x = (pivots.LeftArm_baseRotX || 0) - swing * 0.45;
           if (RightArm) RightArm.rotation.x = (pivots.RightArm_baseRotX || 0) + swing * 0.22;
-        } else if (agent.state === 'typing') {
-          if (LeftLeg) LeftLeg.rotation.x = 0;
-          if (RightLeg) RightLeg.rotation.x = 0;
-          if (LeftArm) LeftArm.rotation.x = (pivots.LeftArm_baseRotX || -0.75) + Math.sin(t * 14 + idx) * 0.08;
-          if (RightArm) RightArm.rotation.x = (pivots.RightArm_baseRotX || -0.75) + Math.cos(t * 14 + idx) * 0.08;
-          if (Head) Head.rotation.y = Math.sin(t * 1.4 + idx) * 0.08;
+        } else if (agent.seated) {
+          // Realistic seated pose on ergonomic office chair / sofa: thighs forward (-81 deg), shins vertical (+81 deg)
+          if (LeftLeg) LeftLeg.rotation.x = -1.42;
+          if (RightLeg) RightLeg.rotation.x = -1.42;
+          if (LeftKnee) LeftKnee.rotation.x = 1.42;
+          if (RightKnee) RightKnee.rotation.x = 1.42;
+          if (agent.state === 'typing') {
+            if (LeftArm) LeftArm.rotation.x = -1.04 + Math.sin(t * 15 + idx) * 0.08;
+            if (RightArm) RightArm.rotation.x = -1.04 + Math.cos(t * 15 + idx) * 0.08;
+            if (Head) {
+              Head.rotation.y = Math.sin(t * 1.1 + idx) * 0.14;
+              Head.rotation.x = 0.08;
+            }
+          } else {
+            if (LeftArm) LeftArm.rotation.x = -0.62 + Math.sin(t * 1.8 + idx) * 0.05;
+            if (RightArm) RightArm.rotation.x = -0.62 + Math.cos(t * 1.8 + idx) * 0.05;
+            if (Head) {
+              Head.rotation.y = Math.sin(t * 0.9 + idx) * 0.22;
+              Head.rotation.x = 0;
+            }
+          }
         } else if (agent.state === 'collab' || agent.state === 'inspecting') {
           if (LeftLeg) LeftLeg.rotation.x = 0;
           if (RightLeg) RightLeg.rotation.x = 0;
+          if (LeftKnee) LeftKnee.rotation.x = 0;
+          if (RightKnee) RightKnee.rotation.x = 0;
           if (RightArm) RightArm.rotation.x = (pivots.RightArm_baseRotX || -0.35) + Math.sin(t * 2.5 + idx) * 0.14;
-          if (Head) Head.rotation.y = Math.sin(t * 1.1 + idx) * 0.18;
+          if (Head) {
+            Head.rotation.y = Math.sin(t * 1.1 + idx) * 0.18;
+            Head.rotation.x = 0;
+          }
         } else {
           if (LeftLeg) LeftLeg.rotation.x = 0;
           if (RightLeg) RightLeg.rotation.x = 0;
-          if (Head) Head.rotation.y = Math.sin(t * 0.8 + idx) * 0.06;
+          if (LeftKnee) LeftKnee.rotation.x = 0;
+          if (RightKnee) RightKnee.rotation.x = 0;
+          if (Head) {
+            Head.rotation.y = Math.sin(t * 0.8 + idx) * 0.06;
+            Head.rotation.x = 0;
+          }
         }
 
         if (showLabelsRef.current || isSelected) {
-          projected.set(agent.x, 1.72, agent.z).project(camera);
+          projected.set(agent.x, agent.seated ? 1.46 : 1.72, agent.z).project(camera);
           if (projected.z < 1) {
             nextLabels.push({
               id: agent.id,
@@ -942,6 +1135,15 @@ export default function SwissLabScene({
   useEffect(() => {
     sceneApiRef.current?.syncAgents?.(agentsRef.current);
   }, [agentSignature, theme]);
+
+  useEffect(() => {
+    sceneApiRef.current?.syncFurniture?.(
+      layoutItems,
+      interiorStyle,
+      editLayoutMode,
+      selectedFurnitureId
+    );
+  }, [layoutItems, interiorStyle, editLayoutMode, selectedFurnitureId, theme]);
 
   useEffect(() => {
     sceneApiRef.current?.updateBoards?.(feed, activeDepartment, selectedProjectSlug);

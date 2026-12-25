@@ -1,52 +1,19 @@
+import {
+  DEFAULT_OFFICE_LAYOUT,
+  FLOOR_BOUNDS,
+  compileOfficeLayout,
+} from './officeLayout.js';
+
 export const AGENT_RADIUS = 0.21;
 export const AGENT_PERSONAL_SPACE = 0.48;
 export const AGENT_SPEED = 1.65;
 export const GRID_STEP = 0.24;
 
-export const FLOOR_BOUNDS = {
-  minX: -5.75,
-  maxX: 5.75,
-  minZ: -5.75,
-  maxZ: 5.75,
-};
+export { FLOOR_BOUNDS, compileOfficeLayout };
 
-// 1:1 synchronized with scripts/generate_models.py 4-department Swiss Lab campus
-export const OBSTACLES = [
-  // Vertical central divider (x = 0) with Portal_North (-3.65..-1.85) & Portal_South (+1.55..+3.35)
-  { id: 'wall_ns_north', minX: -0.11, maxX: 0.11, minZ: -5.98, maxZ: -3.65 },
-  { id: 'wall_ns_mid', minX: -0.11, maxX: 0.11, minZ: -1.85, maxZ: 1.55 },
-  { id: 'wall_ns_south', minX: -0.11, maxX: 0.11, minZ: 3.35, maxZ: 5.98 },
-
-  // Horizontal central divider (z = 0) with Portal_West (-3.75..-1.95) & Portal_East (+1.75..+3.55)
-  { id: 'wall_we_west', minX: -5.98, maxX: -3.75, minZ: -0.11, maxZ: 0.11 },
-  { id: 'wall_we_mid', minX: -1.95, maxX: 1.75, minZ: -0.11, maxZ: 0.11 },
-  { id: 'wall_we_east', minX: 3.55, maxX: 5.98, minZ: -0.11, maxZ: 0.11 },
-
-  // Dept 1 (NW): R&D / OSS
-  { id: 'desk_rnd', minX: -3.53, maxX: -1.77, minZ: -3.05, maxZ: -2.25 },
-  { id: 'desk_rnd_stool', minX: -2.99, maxX: -2.51, minZ: -2.27, maxZ: -1.79 },
-  { id: 'proto_bench', minX: -5.34, maxX: -4.36, minZ: -4.94, maxZ: -3.76 },
-  { id: 'stairs_rnd', minX: -5.98, maxX: -5.18, minZ: -3.45, maxZ: -0.56 },
-
-  // Dept 2 (NE): Content & Media Lab
-  { id: 'desk_content', minX: 2.07, maxX: 3.83, minZ: -2.85, maxZ: -2.05 },
-  { id: 'desk_content_stool', minX: 2.61, maxX: 3.09, minZ: -2.07, maxZ: -1.59 },
-  { id: 'softbox_stand', minX: 4.72, maxX: 5.58, minZ: -5.08, maxZ: -4.22 },
-  { id: 'coffee_bar', minX: 0.42, maxX: 1.14, minZ: -1.70, maxZ: -0.60 },
-
-  // Dept 3 (SW): Telegram Bots Fleet
-  { id: 'desk_bots', minX: -3.73, maxX: -1.97, minZ: 2.35, maxZ: 3.15 },
-  { id: 'desk_bots_stool', minX: -3.19, maxX: -2.71, minZ: 3.13, maxZ: 3.61 },
-  { id: 'planter_bots_mid', minX: -5.78, maxX: -5.12, minZ: 0.42, maxZ: 1.42 },
-  { id: 'front_pot_bots', minX: -5.66, maxX: -5.04, minZ: 5.04, maxZ: 5.66 },
-
-  // Dept 4 (SE): Revenue & Infra Ops
-  { id: 'desk_ops', minX: 2.07, maxX: 3.83, minZ: 2.75, maxZ: 3.55 },
-  { id: 'desk_ops_stool', minX: 2.61, maxX: 3.09, minZ: 3.53, maxZ: 4.01 },
-  { id: 'server_cluster', minX: 0.39, maxX: 1.45, minZ: 0.66, maxZ: 1.44 },
-  { id: 'ops_board_stand', minX: 3.55, maxX: 5.76, minZ: 0.08, maxZ: 0.48 },
-  { id: 'planter_ops', minX: 5.08, maxX: 5.72, minZ: 5.08, maxZ: 5.72 },
-];
+const DEFAULT_COMPILED = compileOfficeLayout(DEFAULT_OFFICE_LAYOUT);
+export const OBSTACLES = DEFAULT_COMPILED.obstacles;
+export const STATIONS = DEFAULT_COMPILED.stations;
 
 export const DEPARTMENTS = {
   all: {
@@ -91,207 +58,97 @@ export const DEPARTMENTS = {
   },
 };
 
-export const STATIONS = {
-  desk_rnd_1: {
-    id: 'desk_rnd_1',
-    department: 'rnd',
-    label: 'R&D Desk (Dev)',
-    x: -2.65,
-    z: -1.42,
-    facing: Math.PI,
-    state: 'typing',
-    statusText: 'R&D / CODING',
-  },
-  desk_rnd_2: {
-    id: 'desk_rnd_2',
-    department: 'rnd',
-    label: 'R&D Bench (Prototype)',
-    x: -3.92,
-    z: -4.25,
-    facing: -Math.PI / 2,
-    state: 'inspecting',
-    statusText: 'R&D / CAD BENCH',
-  },
-  board_rnd: {
-    id: 'board_rnd',
-    department: 'rnd',
-    label: 'R&D 3D Wall Board',
-    x: -2.90,
-    z: -4.85,
-    facing: Math.PI,
-    state: 'inspecting',
-    statusText: 'R&D / DASHBOARD',
-  },
-  desk_content: {
-    id: 'desk_content',
-    department: 'content',
-    label: 'Studio Edit Desk',
-    x: 2.95,
-    z: -1.24,
-    facing: Math.PI,
-    state: 'typing',
-    statusText: 'CONTENT / EDITING',
-  },
-  board_content: {
-    id: 'board_content',
-    department: 'content',
-    label: 'Content Showcase Wall',
-    x: 2.65,
-    z: -4.85,
-    facing: Math.PI,
-    state: 'inspecting',
-    statusText: 'CONTENT / CHANNELS',
-  },
-  coffee_bar: {
-    id: 'coffee_bar',
-    department: 'content',
-    label: 'Espresso Bar',
-    x: 1.62,
-    z: -1.15,
-    facing: -Math.PI / 2,
-    state: 'collab',
-    statusText: 'COFFEE / BREAK',
-  },
-  desk_bots_1: {
-    id: 'desk_bots_1',
-    department: 'bots',
-    label: 'Bots Fleet Console',
-    x: -2.85,
-    z: 3.92,
-    facing: Math.PI,
-    state: 'typing',
-    statusText: 'BOTS / FUNNEL',
-  },
-  desk_bots_2: {
-    id: 'desk_bots_2',
-    department: 'bots',
-    label: 'Bots QA Desk',
-    x: -2.85,
-    z: 1.72,
-    facing: 0,
-    state: 'typing',
-    statusText: 'BOTS / MODERATION',
-  },
-  board_bots: {
-    id: 'board_bots',
-    department: 'bots',
-    label: 'Bots Wall Monitor',
-    x: -4.82,
-    z: 2.85,
-    facing: -Math.PI / 2,
-    state: 'inspecting',
-    statusText: 'BOTS / METRICS',
-  },
-  desk_ops: {
-    id: 'desk_ops',
-    department: 'ops',
-    label: 'Analytics Desk',
-    x: 2.95,
-    z: 4.35,
-    facing: Math.PI,
-    state: 'typing',
-    statusText: 'OPS / ANALYTICS',
-  },
-  server_cluster: {
-    id: 'server_cluster',
-    department: 'ops',
-    label: 'Core Server Rack',
-    x: 0.92,
-    z: 1.98,
-    facing: Math.PI,
-    state: 'inspecting',
-    statusText: 'OPS / CLUSTER',
-  },
-  board_ops: {
-    id: 'board_ops',
-    department: 'ops',
-    label: 'Revenue & Infra Board',
-    x: 4.65,
-    z: 1.48,
-    facing: Math.PI,
-    state: 'inspecting',
-    statusText: 'OPS / REVENUE',
-  },
-  center_hub: {
-    id: 'center_hub',
-    department: 'ops',
-    label: 'South Crosswalk',
-    x: 1.25,
-    z: 2.45,
-    facing: -Math.PI / 2,
-    state: 'collab',
-    statusText: 'SYNC / HANDOFF',
-  },
+const DEPT_ROUTINE_TASKS = {
+  rnd: [
+    'Код-ревью и оптимизация WebGL сцены',
+    'Сборка релиза и прогон автотестов',
+    'Рефакторинг модулей и подготовка PR',
+  ],
+  content: [
+    'Монтаж Shorts и настройка субтитров',
+    'Подготовка обложки 4:3 и публикации',
+    'Анализ удержания зрителей в YouTube Studio',
+  ],
+  bots: [
+    'Настройка сценариев воронки @aidevsecopsbot',
+    'Оптимизация LLM-ответов и кэширования',
+    'Модерация и проверка платежей Stars',
+  ],
+  ops: [
+    'Сверка выручки, лидов и конверсий 30д',
+    'Проверка латентности Cloudflare D1 и API',
+    'Разбор алертов и логов продакшна',
+  ],
 };
 
 export const DEMO_SCENARIOS = [
   {
     id: 'cross_dept_release',
-    title: 'Cross-Dept Release Sync',
+    title: 'Релиз и синхронизация отделов',
     durationSec: 5.0,
     steps: [
       {
         atSec: 0,
         agentId: 'agent_03',
         station: 'board_rnd',
-        statusText: 'R&D / TAG RELEASE',
-        task: 'Tagging multi-wing office release in R&D bay',
-        log: 'Kira moved to R&D 3D Wall Board',
+        statusText: 'R&D / РЕЛИЗ',
+        task: 'Тегирование релиза на стенде R&D',
+        log: 'Kira подошла к стенду R&D для релиза',
       },
       {
         atSec: 1.1,
         agentId: 'agent_02',
         station: 'board_content',
-        statusText: 'CONTENT / PIPELINE',
-        task: 'Moving via North Portal to schedule Reel draft',
-        log: 'Alex crossed North Portal to Content Studio',
+        statusText: 'КОНТЕНТ / АНОНС',
+        task: 'Переход в студию для подготовки анонса',
+        log: 'Alex прошёл в Контент-зону к стенду',
       },
       {
         atSec: 2.2,
         agentId: 'agent_06',
-        station: 'desk_bots_1',
-        statusText: 'BOTS / DEEP-LINK',
-        task: 'Updating @aidevsecopsbot start links',
-        log: 'Nora audited Telegram funnel deep-links',
+        station: 'ws_bots_1',
+        statusText: 'БОТЫ / ВОРОНКА',
+        task: 'Обновление диплинков @aidevsecopsbot',
+        log: 'Nora обновила ссылки в боте',
       },
       {
         atSec: 3.3,
         agentId: 'agent_01',
         station: 'board_ops',
-        statusText: 'OPS / COHORT CHECK',
-        task: 'Tracking conversion spikes on Ops Wall',
-        log: 'Leo checked Revenue & Ops dashboard',
+        statusText: 'OPS / МЕТРИКИ',
+        task: 'Проверка конверсии после запуска',
+        log: 'Leo проверил дашборд выручки',
       },
     ],
   },
   {
     id: 'all_hands_sync',
-    title: 'Inter-Department Huddle',
+    title: 'Планёрка в переговорной и кластер',
     durationSec: 4.0,
     steps: [
       {
         atSec: 0,
         agentId: 'agent_05',
         station: 'coffee_bar',
-        statusText: 'BRIDGE / SYNC',
-        task: 'Grabbing espresso before deploy window',
-        log: 'Mark heading to Espresso Bar via North Portal',
+        statusText: 'КОФЕ-БРЕЙК',
+        task: 'Кофе перед командным созвоном',
+        log: 'Mark пошёл к кофе-бару за эспрессо',
       },
       {
         atSec: 0.9,
         agentId: 'agent_08',
         station: 'server_cluster',
-        statusText: 'OPS / HEALTHCHECK',
-        task: 'Verifying D1 & Worker latency across nodes',
-        log: 'Dan inspected Core Server Cluster',
+        statusText: 'OPS / КЛАСТЕР',
+        task: 'Проверка серверов и базы данных D1',
+        log: 'Dan диагностирует серверные стойки',
       },
       {
         atSec: 1.8,
         agentId: 'agent_07',
-        station: 'center_hub',
-        statusText: 'BOTS -> OPS HANDOFF',
-        task: 'Crossing South Portal to sync lead metrics',
-        log: 'Vega crossed South Portal for Ops handoff',
+        station: 'meeting_bots',
+        statusText: 'ПЕРЕГОВОРНАЯ',
+        task: 'Синк по задачам в переговорной',
+        log: 'Vega села в переговорной зоне',
       },
     ],
   },
@@ -375,7 +232,7 @@ export function hasLineOfSight(ax, az, bx, bz, radius = AGENT_RADIUS, obstacles 
   return true;
 }
 
-function buildNavGrid(obstacles = OBSTACLES) {
+export function buildNavGrid(obstacles = OBSTACLES) {
   const cols = Math.floor((FLOOR_BOUNDS.maxX - FLOOR_BOUNDS.minX) / GRID_STEP) + 1;
   const rows = Math.floor((FLOOR_BOUNDS.maxZ - FLOOR_BOUNDS.minZ) / GRID_STEP) + 1;
   const blocked = new Uint8Array(cols * rows);
@@ -391,7 +248,7 @@ function buildNavGrid(obstacles = OBSTACLES) {
   return { cols, rows, blocked };
 }
 
-const DEFAULT_NAV_GRID = buildNavGrid();
+const DEFAULT_NAV_GRID = buildNavGrid(OBSTACLES);
 
 function toCell(x, z, grid = DEFAULT_NAV_GRID) {
   const c = Math.max(0, Math.min(grid.cols - 1, Math.round((x - FLOOR_BOUNDS.minX) / GRID_STEP)));
@@ -416,8 +273,8 @@ function findNearestFreeCell(cell, grid = DEFAULT_NAV_GRID) {
   return cell;
 }
 
-export function findPath(startX, startZ, goalX, goalZ, obstacles = OBSTACLES) {
-  const grid = obstacles === OBSTACLES ? DEFAULT_NAV_GRID : buildNavGrid(obstacles);
+export function findPath(startX, startZ, goalX, goalZ, obstacles = OBSTACLES, navGrid = null) {
+  const grid = navGrid || (obstacles === OBSTACLES ? DEFAULT_NAV_GRID : buildNavGrid(obstacles));
   const startSafe = pushOutOfObstacles(startX, startZ, AGENT_RADIUS, obstacles);
   const goalSafe = pushOutOfObstacles(goalX, goalZ, AGENT_RADIUS, obstacles);
 
@@ -528,8 +385,22 @@ export function findPath(startX, startZ, goalX, goalZ, obstacles = OBSTACLES) {
   return smoothed;
 }
 
-function getSlotCoords(stationId, slotIndex = 0, avoidAgents = []) {
-  const st = STATIONS[stationId] || STATIONS.desk_ops;
+function resolveStationFallback(stationId, stations = STATIONS) {
+  if (stations[stationId]) return stations[stationId];
+  const firstDesk = Object.values(stations).find((s) => s.kind === 'desk');
+  return firstDesk || Object.values(stations)[0];
+}
+
+function getSlotCoords(stationId, slotIndex = 0, avoidAgents = [], stations = STATIONS, obstacles = OBSTACLES) {
+  const st = resolveStationFallback(stationId, stations);
+  if (st.isSeated && slotIndex === 0) {
+    return {
+      x: st.seatX ?? st.x,
+      z: st.seatZ ?? st.z,
+      approachX: st.x,
+      approachZ: st.z,
+    };
+  }
   const candidates = [{ x: st.x, z: st.z }];
   for (let k = 1; k <= 8; k += 1) {
     const angle = (k - 1) * ((Math.PI * 2) / 8) + 0.4;
@@ -542,22 +413,28 @@ function getSlotCoords(stationId, slotIndex = 0, avoidAgents = []) {
 
   for (let idx = slotIndex; idx < candidates.length + slotIndex; idx += 1) {
     const raw = candidates[idx % candidates.length];
-    const safe = pushOutOfObstacles(raw.x, raw.z, AGENT_RADIUS, OBSTACLES);
+    const safe = pushOutOfObstacles(raw.x, raw.z, AGENT_RADIUS, obstacles);
     const crowded = avoidAgents.some(
       (a) => Math.hypot(a.x - safe.x, a.z - safe.z) < AGENT_PERSONAL_SPACE + 0.08
     );
-    if (!crowded) return safe;
+    if (!crowded) return { ...safe, approachX: safe.x, approachZ: safe.z };
   }
   const fallback = candidates[slotIndex % candidates.length];
-  return pushOutOfObstacles(fallback.x, fallback.z, AGENT_RADIUS, OBSTACLES);
+  const safe = pushOutOfObstacles(fallback.x, fallback.z, AGENT_RADIUS, obstacles);
+  return { ...safe, approachX: safe.x, approachZ: safe.z };
 }
 
-export function createInitialAgents(configAgents = []) {
+export function createInitialAgents(configAgents = [], layoutEnv = DEFAULT_COMPILED) {
+  const stations = layoutEnv?.stations || STATIONS;
+  const obstacles = layoutEnv?.obstacles || OBSTACLES;
   const placed = [];
+
   return configAgents.map((cfg, idx) => {
-    const st = STATIONS[cfg.station] || STATIONS.desk_ops;
+    const st = resolveStationFallback(cfg.station, stations);
     const sameStation = placed.filter((a) => a.station === st.id).length;
-    const pos = getSlotCoords(st.id, sameStation, placed);
+    const pos = getSlotCoords(st.id, sameStation, placed, stations, obstacles);
+    const isSeated = Boolean(st.isSeated && sameStation === 0);
+
     const created = {
       id: cfg.id,
       code: cfg.code || `AGT-0${idx + 1}`,
@@ -566,51 +443,128 @@ export function createInitialAgents(configAgents = []) {
       department: cfg.department || st.department || 'ops',
       modelUrl: cfg.modelUrl,
       accent: cfg.accent || '#d97706',
+      homeStation: st.id,
       station: st.id,
       targetStation: st.id,
       moving: false,
-      seated: false,
-      x: pos.x,
-      z: pos.z,
-      targetX: pos.x,
-      targetZ: pos.z,
+      seated: isSeated,
+      x: isSeated ? pos.x : pushOutOfObstacles(pos.x, pos.z, AGENT_RADIUS, obstacles).x,
+      z: isSeated ? pos.z : pushOutOfObstacles(pos.x, pos.z, AGENT_RADIUS, obstacles).z,
+      targetX: st.x,
+      targetZ: st.z,
+      seatX: st.seatX ?? st.x,
+      seatZ: st.seatZ ?? st.z,
       facing: st.facing,
-      state: st.state,
-      statusText: st.statusText,
-      task: cfg.task || 'Active workspace loop',
+      state: isSeated && st.kind === 'desk' ? 'typing' : st.state,
+      statusText: isSeated ? st.statusText : st.statusText,
+      task: cfg.task || DEPT_ROUTINE_TASKS[cfg.department || 'rnd'][0],
+      taskProgress: 18 + ((idx * 17) % 60),
+      taskDurationSec: 18 + (idx % 3) * 4,
+      taskAssignedByUser: false,
+      completedTasks: idx + 1,
       waypoints: [],
-      idleTimer: 4.5 + idx * 1.7,
+      idleTimer: 10 + idx * 2.5,
     };
     placed.push(created);
     return created;
   });
 }
 
-export function assignAgentStation(agent, stationId, allAgents = []) {
-  const st = STATIONS[stationId] || STATIONS.desk_ops;
+export function assignAgentStation(agent, stationId, allAgents = [], layoutEnv = DEFAULT_COMPILED) {
+  const stations = layoutEnv?.stations || STATIONS;
+  const obstacles = layoutEnv?.obstacles || OBSTACLES;
+  const navGrid = layoutEnv?.navGrid || null;
+
+  const st = resolveStationFallback(stationId, stations);
   const others = allAgents.filter((a) => a.id !== agent.id);
   const othersAtStation = others.filter(
     (a) => a.targetStation === st.id || a.station === st.id
   ).length;
-  const dest = getSlotCoords(st.id, othersAtStation, others);
-  const path = findPath(agent.x, agent.z, dest.x, dest.z, OBSTACLES);
-  const finalPoint = path[path.length - 1] || dest;
+  const dest = getSlotCoords(st.id, othersAtStation, others, stations, obstacles);
+
+  // If leaving a seated chair, step out cleanly to the current station's approach point first
+  const curSt = stations[agent.station];
+  const standStart = agent.seated && curSt
+    ? pushOutOfObstacles(curSt.x, curSt.z, AGENT_RADIUS, obstacles)
+    : pushOutOfObstacles(agent.x, agent.z, AGENT_RADIUS, obstacles);
+
+  const approachGoal = pushOutOfObstacles(dest.approachX ?? dest.x, dest.approachZ ?? dest.z, AGENT_RADIUS, obstacles);
+  const path = findPath(standStart.x, standStart.z, approachGoal.x, approachGoal.z, obstacles, navGrid);
+  const finalPoint = path[path.length - 1] || approachGoal;
 
   return {
     ...agent,
+    x: standStart.x,
+    z: standStart.z,
+    seated: false,
     targetStation: st.id,
     moving: true,
     targetX: finalPoint.x,
     targetZ: finalPoint.z,
+    seatX: st.isSeated && othersAtStation === 0 ? (st.seatX ?? finalPoint.x) : finalPoint.x,
+    seatZ: st.isSeated && othersAtStation === 0 ? (st.seatZ ?? finalPoint.z) : finalPoint.z,
     waypoints: path,
     state: 'walking',
-    statusText: `-> ${st.label.toUpperCase()}`,
-    idleTimer: 7 + Math.random() * 5,
+    statusText: `→ ${st.label.toUpperCase()}`,
+    idleTimer: 12,
   };
 }
 
-function getDeptStations(deptId) {
-  return Object.keys(STATIONS).filter((k) => STATIONS[k].department === deptId);
+export function assignAgentTask(agent, options = {}, allAgents = [], layoutEnv = DEFAULT_COMPILED) {
+  const stations = layoutEnv?.stations || STATIONS;
+  let targetStationId = options.stationId;
+
+  if (!targetStationId && options.stationKind) {
+    const match = Object.values(stations).find(
+      (s) => s.kind === options.stationKind && s.department === agent.department
+    ) || Object.values(stations).find((s) => s.kind === options.stationKind);
+    targetStationId = match?.id;
+  }
+  if (!targetStationId && options.useHomeDesk) {
+    targetStationId = stations[agent.homeStation] ? agent.homeStation : Object.values(stations).find((s) => s.kind === 'desk' && s.department === agent.department)?.id;
+  }
+  if (!targetStationId && options.useDeptBoard) {
+    targetStationId = `board_${agent.department}`;
+  }
+  targetStationId = targetStationId || agent.homeStation || agent.station;
+
+  const moved = assignAgentStation(agent, targetStationId, allAgents, layoutEnv);
+  const st = resolveStationFallback(targetStationId, stations);
+  return {
+    ...moved,
+    task: (options.task || '').trim() || `Работа в зоне: ${st.label}`,
+    taskProgress: 0,
+    taskDurationSec: Math.max(5, Number(options.durationSec) || 14),
+    taskAssignedByUser: Boolean(options.byUser ?? true),
+    customStatusText: options.statusText || null,
+  };
+}
+
+export function syncAgentsToUpdatedLayout(agents, layoutEnv) {
+  const stations = layoutEnv?.stations || STATIONS;
+  const obstacles = layoutEnv?.obstacles || OBSTACLES;
+
+  return agents.map((a) => {
+    const st = stations[a.station];
+    if (a.seated && st && st.isSeated) {
+      return {
+        ...a,
+        x: st.seatX ?? st.x,
+        z: st.seatZ ?? st.z,
+        seatX: st.seatX ?? st.x,
+        seatZ: st.seatZ ?? st.z,
+        facing: st.facing,
+      };
+    }
+    const safe = pushOutOfObstacles(a.x, a.z, AGENT_RADIUS, obstacles);
+    return {
+      ...a,
+      x: safe.x,
+      z: safe.z,
+      seated: false,
+      homeStation: stations[a.homeStation] ? a.homeStation : resolveStationFallback(a.homeStation, stations)?.id,
+    };
+  });
 }
 
 export function tickSimulation(agents, dt, elapsedOrOptions = {}, maybeOptions = {}) {
@@ -618,7 +572,14 @@ export function tickSimulation(agents, dt, elapsedOrOptions = {}, maybeOptions =
     typeof elapsedOrOptions === 'object' && elapsedOrOptions !== null
       ? elapsedOrOptions
       : maybeOptions || {};
-  const { paused = false, autoRoam = true } = opts;
+  const {
+    paused = false,
+    autoRoam = true,
+    obstacles = OBSTACLES,
+    stations = STATIONS,
+    navGrid = null,
+    onTaskComplete = null,
+  } = opts;
   const stepDt = Math.min(dt, 0.1);
   if (paused || stepDt <= 0) return agents;
 
@@ -627,12 +588,12 @@ export function tickSimulation(agents, dt, elapsedOrOptions = {}, maybeOptions =
       ...agent,
       waypoints: Array.isArray(agent.waypoints) ? [...agent.waypoints] : [],
     };
-    const st = STATIONS[next.targetStation || next.station] || STATIONS.desk_ops;
+    const st = resolveStationFallback(next.targetStation || next.station, stations);
 
     if (next.state === 'walking' || next.moving) {
       if (next.waypoints.length === 0) {
-        const dest = pushOutOfObstacles(next.targetX, next.targetZ, AGENT_RADIUS, OBSTACLES);
-        next.waypoints = findPath(next.x, next.z, dest.x, dest.z, OBSTACLES);
+        const dest = pushOutOfObstacles(next.targetX, next.targetZ, AGENT_RADIUS, obstacles);
+        next.waypoints = findPath(next.x, next.z, dest.x, dest.z, obstacles, navGrid);
       }
 
       const wp = next.waypoints[0] || { x: next.targetX, z: next.targetZ };
@@ -644,16 +605,24 @@ export function tickSimulation(agents, dt, elapsedOrOptions = {}, maybeOptions =
       if (dist < (isFinalWp ? 0.12 : 0.14)) {
         next.waypoints.shift();
         if (next.waypoints.length === 0) {
-          const snapped = pushOutOfObstacles(wp.x, wp.z, AGENT_RADIUS, OBSTACLES);
+          const othersSittingThere = agents.some(
+            (o) => o.id !== next.id && o.seated && o.station === st.id
+          );
+          const canSit = Boolean(st.isSeated && !othersSittingThere);
+          const snapped = canSit
+            ? { x: st.seatX ?? wp.x, z: st.seatZ ?? wp.z }
+            : pushOutOfObstacles(wp.x, wp.z, AGENT_RADIUS, obstacles);
+
           next.x = snapped.x;
           next.z = snapped.z;
           next.station = st.id;
           next.targetStation = st.id;
           next.moving = false;
+          next.seated = canSit;
           next.facing = st.facing;
           next.state = st.state;
-          next.statusText = st.statusText;
-          next.idleTimer = 6.5 + (idx % 4) * 2.2;
+          next.statusText = next.customStatusText || st.statusText;
+          next.idleTimer = 10 + (idx % 4) * 2.5;
         }
       } else {
         let dirX = dx / dist;
@@ -661,7 +630,7 @@ export function tickSimulation(agents, dt, elapsedOrOptions = {}, maybeOptions =
 
         const repulseScale = isFinalWp && dist < 0.45 ? 0.25 : 0.72;
         for (const other of agents) {
-          if (other.id === next.id) continue;
+          if (other.id === next.id || other.seated) continue;
           const odx = next.x - other.x;
           const odz = next.z - other.z;
           const oDist = Math.hypot(odx, odz);
@@ -681,25 +650,89 @@ export function tickSimulation(agents, dt, elapsedOrOptions = {}, maybeOptions =
           next.x + dirX * moveDist,
           next.z + dirZ * moveDist,
           AGENT_RADIUS,
-          OBSTACLES
+          obstacles
         );
         next.x = safePos.x;
         next.z = safePos.z;
         next.facing = Math.atan2(dirX, dirZ);
       }
     } else {
-      const safePos = pushOutOfObstacles(next.x, next.z, AGENT_RADIUS, OBSTACLES);
-      next.x = safePos.x;
-      next.z = safePos.z;
+      // Working or inspecting at station: stay seated if on chair/sofa!
+      if (next.seated && st && st.isSeated) {
+        next.x = st.seatX ?? next.x;
+        next.z = st.seatZ ?? next.z;
+        next.facing = st.facing;
+      } else {
+        const safePos = pushOutOfObstacles(next.x, next.z, AGENT_RADIUS, obstacles);
+        next.x = safePos.x;
+        next.z = safePos.z;
+      }
 
       if (autoRoam) {
-        next.idleTimer -= stepDt;
-        if (next.idleTimer <= 0) {
-          const ownStations = getDeptStations(next.department);
-          const crossStations = ['coffee_bar', 'center_hub', 'server_cluster', 'board_rnd', 'board_ops'];
-          const pool = Math.random() < 0.72 ? ownStations : crossStations;
-          const nextStation = pool[Math.floor(Math.random() * pool.length)] || next.station;
-          return assignAgentStation(next, nextStation, agents);
+        const duration = Math.max(5, next.taskDurationSec || 18);
+        next.taskProgress = Math.min(100, (next.taskProgress || 0) + (stepDt / duration) * 100);
+
+        if (next.taskProgress >= 100) {
+          const finishedTask = next.task;
+          const wasUserTask = next.taskAssignedByUser;
+          next.completedTasks = (next.completedTasks || 0) + 1;
+          next.customStatusText = null;
+          next.taskAssignedByUser = false;
+
+          if (wasUserTask && typeof onTaskComplete === 'function') {
+            onTaskComplete(next, finishedTask);
+          }
+
+          // Return to home workstation 75% of the time; otherwise check department/office station
+          const homeId = stations[next.homeStation] ? next.homeStation : st.id;
+          const isCurrentlyAtDesk = st.kind === 'desk';
+          const shouldLeaveDesk = isCurrentlyAtDesk && Math.random() < 0.28;
+
+          if (!isCurrentlyAtDesk || !shouldLeaveDesk) {
+            const routineList = DEPT_ROUTINE_TASKS[next.department] || DEPT_ROUTINE_TASKS.rnd;
+            const nextTaskTitle = routineList[Math.floor(Math.random() * routineList.length)];
+            if (next.station === homeId) {
+              // Stay seated and smoothly start the next PC task
+              next.task = nextTaskTitle;
+              next.taskProgress = 0;
+              next.taskDurationSec = 16 + Math.random() * 8;
+              next.statusText = st.statusText;
+              return next;
+            }
+            return assignAgentTask(
+              next,
+              {
+                stationId: homeId,
+                task: nextTaskTitle,
+                durationSec: 18 + Math.random() * 8,
+                byUser: false,
+              },
+              agents,
+              { obstacles, stations, navGrid }
+            );
+          }
+
+          const deptPool = Object.values(stations).filter(
+            (s) =>
+              s.id !== next.station &&
+              s.kind !== 'desk' &&
+              (s.department === next.department || ['coffee', 'meeting', 'lounge', 'printer'].includes(s.kind))
+          );
+          const pick = deptPool[Math.floor(Math.random() * deptPool.length)];
+          if (pick) {
+            return assignAgentTask(
+              next,
+              {
+                stationId: pick.id,
+                task: `Задача: ${pick.label}`,
+                durationSec: 9 + Math.random() * 5,
+                byUser: false,
+              },
+              agents,
+              { obstacles, stations, navGrid }
+            );
+          }
+          next.taskProgress = 0;
         }
       }
     }
@@ -707,12 +740,13 @@ export function tickSimulation(agents, dt, elapsedOrOptions = {}, maybeOptions =
     return next;
   });
 
-  // Resolve mutual body overlaps cleanly without pushing into walls/desks
+  // Resolve mutual body overlaps for standing/walking agents cleanly
   for (let pass = 0; pass < 3; pass += 1) {
     for (let i = 0; i < updated.length; i += 1) {
       for (let j = i + 1; j < updated.length; j += 1) {
         const a = updated[i];
         const b = updated[j];
+        if (a.seated || b.seated) continue;
         const dx = b.x - a.x;
         const dz = b.z - a.z;
         const dist = Math.hypot(dx, dz);
@@ -720,8 +754,8 @@ export function tickSimulation(agents, dt, elapsedOrOptions = {}, maybeOptions =
           const gap = AGENT_PERSONAL_SPACE - dist + 0.004;
           const nx = dx / dist;
           const nz = dz / dist;
-          const safeA = pushOutOfObstacles(a.x - nx * (gap * 0.5), a.z - nz * (gap * 0.5), AGENT_RADIUS, OBSTACLES);
-          const safeB = pushOutOfObstacles(b.x + nx * (gap * 0.5), b.z + nz * (gap * 0.5), AGENT_RADIUS, OBSTACLES);
+          const safeA = pushOutOfObstacles(a.x - nx * (gap * 0.5), a.z - nz * (gap * 0.5), AGENT_RADIUS, obstacles);
+          const safeB = pushOutOfObstacles(b.x + nx * (gap * 0.5), b.z + nz * (gap * 0.5), AGENT_RADIUS, obstacles);
           a.x = safeA.x;
           a.z = safeA.z;
           b.x = safeB.x;
@@ -734,14 +768,17 @@ export function tickSimulation(agents, dt, elapsedOrOptions = {}, maybeOptions =
   return updated;
 }
 
-export function applyScenarioStep(agents, step) {
+export function applyScenarioStep(agents, step, layoutEnv = DEFAULT_COMPILED) {
   return agents.map((agent) => {
     if (agent.id !== step.agentId) return agent;
-    const assigned = assignAgentStation(agent, step.station, agents);
+    const assigned = assignAgentStation(agent, step.station, agents, layoutEnv);
     return {
       ...assigned,
-      statusText: step.statusText || assigned.statusText,
+      customStatusText: step.statusText || null,
       task: step.task || agent.task,
+      taskProgress: 0,
+      taskDurationSec: 12,
+      taskAssignedByUser: false,
     };
   });
 }

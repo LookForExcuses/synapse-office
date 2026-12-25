@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import DepartmentBoardModal from './components/DepartmentBoardModal';
 import ProjectInspector from './components/ProjectInspector';
 import SwissLabScene from './components/SwissLabScene';
@@ -12,13 +12,49 @@ import {
   triggerOwnerCollectors,
 } from './lib/dataProvider';
 import {
+  DEFAULT_OFFICE_LAYOUT,
+  FURNITURE_CATALOG,
+  INTERIOR_STYLES,
+  compileOfficeLayout,
+  findFreePlacementSpot,
+  inferDepartmentFromCoords,
+} from './lib/officeLayout';
+import {
   DEMO_SCENARIOS,
   DEPARTMENTS,
   applyScenarioStep,
-  assignAgentStation,
+  assignAgentTask,
+  buildNavGrid,
   createInitialAgents,
+  syncAgentsToUpdatedLayout,
   tickSimulation,
 } from './lib/officeSimulation';
+
+const STORAGE_LAYOUT_KEY = 'synapse_office_layout_v1';
+const STORAGE_STYLE_KEY = 'synapse_office_style_v1';
+
+function loadSavedLayout() {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_LAYOUT_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return DEFAULT_OFFICE_LAYOUT;
+}
+
+function loadSavedStyle() {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_STYLE_KEY);
+    if (raw && INTERIOR_STYLES[raw]) return raw;
+  } catch {
+    // ignore storage errors
+  }
+  return 'swiss';
+}
 
 function nowTimeLabel() {
   return new Date().toTimeString().slice(0, 8);
@@ -47,9 +83,9 @@ function mapRunnerToAgent(runner) {
   if (key.includes('draft') || key.includes('script') || key.includes('code')) {
     return {
       agentId: 'agent_03',
-      station: 'desk_rnd_1',
-      statusText: `STEP ${run.currentStep || 1} / R&D`,
-      task: run.stepTitle || `Building ${run.kind} artifact`,
+      station: 'ws_rnd_1',
+      statusText: `ШАГ ${run.currentStep || 1} / R&D`,
+      task: run.stepTitle || `Сборка ${run.kind}`,
     };
   }
   return {
@@ -72,6 +108,10 @@ export default function App({ onBack } = {}) {
   const [syncingCollectors, setSyncingCollectors] = useState(false);
 
   const [feed, setFeed] = useState(() => buildDemoOfficeFeed({}));
+  const [layoutItems, setLayoutItems] = useState(() => loadSavedLayout());
+  const [interiorStyle, setInteriorStyle] = useState(() => loadSavedStyle());
+  const [editLayoutMode, setEditLayoutMode] = useState(false);
+  const [selectedFurnitureId, setSelectedFurnitureId] = useState(null);
   const [agents, setAgents] = useState([]);
   const [selectedAgentId, setSelectedAgentId] = useState('agent_03');
   const [selectedProjectSlug, setSelectedProjectSlug] = useState(null);
@@ -83,11 +123,40 @@ export default function App({ onBack } = {}) {
   const [lastSyncSec, setLastSyncSec] = useState(0);
   const [scenarioState, setScenarioState] = useState({ running: false, activeId: null });
   const [logs, setLogs] = useState([
-    { ts: nowTimeLabel(), msg: '4-department Swiss Lab campus ready (Public Mock Mode)' },
+    { ts: nowTimeLabel(), msg: 'Современный 4-отдельный офис готов (демо-режим)' },
   ]);
+
+  const compiledLayout = useMemo(() => compileOfficeLayout(layoutItems), [layoutItems]);
+  const navGrid = useMemo(() => buildNavGrid(compiledLayout.obstacles), [compiledLayout.obstacles]);
+  const layoutEnvRef = useRef({
+    obstacles: compiledLayout.obstacles,
+    stations: compiledLayout.stations,
+    navGrid,
+  });
+  layoutEnvRef.current = {
+    obstacles: compiledLayout.obstacles,
+    stations: compiledLayout.stations,
+    navGrid,
+  };
 
   const scenarioTimersRef = useRef([]);
   const scenarioRunningRef = useRef(false);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_LAYOUT_KEY, JSON.stringify(layoutItems));
+    } catch {
+      // ignore
+    }
+  }, [layoutItems]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_STYLE_KEY, interiorStyle);
+    } catch {
+      // ignore
+    }
+  }, [interiorStyle]);
 
   useEffect(() => {
     let alive = true;
@@ -96,7 +165,7 @@ export default function App({ onBack } = {}) {
         if (!alive) return;
         setConfig(cfg);
         setTheme(cfg?.brand?.defaultTheme === 'dark' ? 'dark' : 'light');
-        setAgents(createInitialAgents(cfg?.agents || []));
+        setAgents(createInitialAgents(cfg?.agents || [], layoutEnvRef.current));
         const demoFeed = buildDemoOfficeFeed(cfg);
         setFeed(demoFeed);
         if (demoFeed.projects[0]?.slug) setSelectedProjectSlug(demoFeed.projects[0].slug);
@@ -177,11 +246,18 @@ export default function App({ onBack } = {}) {
     setAgents((prev) =>
       prev.map((a) =>
         a.id === mapped.agentId
-          ? {
-              ...assignAgentStation(a, mapped.station, prev),
-              statusText: mapped.statusText,
-              task: mapped.task,
-            }
+          ? assignAgentTask(
+              a,
+              {
+                stationId: mapped.station,
+                task: mapped.task,
+                statusText: mapped.statusText,
+                durationSec: 16,
+                byUser: false,
+              },
+              prev,
+              layoutEnvRef.current
+            )
           : a
       )
     );
@@ -195,13 +271,33 @@ export default function App({ onBack } = {}) {
       const dt = Math.min((now - lastTs) / 1000, 0.1);
       lastTs = now;
       elapsed += dt;
+      const env = layoutEnvRef.current;
       setAgents((prev) =>
-        prev.length ? tickSimulation(prev, dt, elapsed, { autoRoam: !scenarioRunningRef.current }) : prev
+        prev.length
+          ? tickSimulation(prev, dt, elapsed, {
+              autoRoam: !scenarioRunningRef.current,
+              obstacles: env.obstacles,
+              stations: env.stations,
+              navGrid: env.navGrid,
+              onTaskComplete: (agent, doneTask) => {
+                setLogs((old) => [
+                  { ts: nowTimeLabel(), msg: `${agent.name} завершил(а): ${doneTask}` },
+                  ...old.slice(0, 24),
+                ]);
+              },
+            })
+          : prev
       );
     }, 50);
 
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    setAgents((prev) =>
+      prev.length ? syncAgentsToUpdatedLayout(prev, { obstacles: compiledLayout.obstacles, stations: compiledLayout.stations }) : prev
+    );
+  }, [compiledLayout]);
 
   const handleSelectDepartment = (deptId) => {
     setActiveDepartment(deptId);
@@ -294,12 +390,90 @@ export default function App({ onBack } = {}) {
     }
   };
 
-  const handleAssignStation = (agentId, stationId) => {
+  const handleAssignTask = (agentId, taskOpts) => {
+    const agentObj = agents.find((a) => a.id === agentId);
     setAgents((prev) =>
-      prev.map((a) => (a.id === agentId ? assignAgentStation(a, stationId, prev) : a))
+      prev.map((a) =>
+        a.id === agentId
+          ? assignAgentTask(a, taskOpts, prev, layoutEnvRef.current)
+          : a
+      )
     );
     setLogs((prev) => [
-      { ts: nowTimeLabel(), msg: `Dispatched ${agentId.toUpperCase()} -> ${stationId}` },
+      {
+        ts: nowTimeLabel(),
+        msg: `Поручено ${agentObj?.name || agentId}: ${taskOpts.task || taskOpts.stationId}`,
+      },
+      ...prev.slice(0, 24),
+    ]);
+  };
+
+  const handleMoveFurniture = (id, nextX, nextZ) => {
+    setLayoutItems((prev) =>
+      prev.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              x: nextX,
+              z: nextZ,
+              department: inferDepartmentFromCoords(nextX, nextZ),
+            }
+          : item
+      )
+    );
+    setLogs((prev) => [
+      { ts: nowTimeLabel(), msg: `Переставлен объект ${id} → (${nextX.toFixed(2)}, ${nextZ.toFixed(2)})` },
+      ...prev.slice(0, 24),
+    ]);
+  };
+
+  const handleRotateFurniture = (id) => {
+    setLayoutItems((prev) =>
+      prev.map((item) =>
+        item.id === id
+          ? { ...item, rotY: ((item.rotY || 0) + Math.PI / 2) % (Math.PI * 2) }
+          : item
+      )
+    );
+  };
+
+  const handleDeleteFurniture = (id) => {
+    setLayoutItems((prev) => prev.filter((item) => item.id !== id));
+    if (selectedFurnitureId === id) setSelectedFurnitureId(null);
+    setLogs((prev) => [{ ts: nowTimeLabel(), msg: `Удалён предмет интерьера (${id})` }, ...prev.slice(0, 24)]);
+  };
+
+  const handleAddFurniture = (type) => {
+    const spec = FURNITURE_CATALOG[type];
+    if (!spec) return;
+    const dept = activeDepartment === 'all' ? 'rnd' : activeDepartment;
+    const spot = findFreePlacementSpot(type, dept, layoutItems);
+    const id = `${type}_${Date.now().toString(36).slice(-4)}`;
+    const newItem = {
+      id,
+      type,
+      department: inferDepartmentFromCoords(spot.x, spot.z),
+      label: spec.shortLabel,
+      x: spot.x,
+      z: spot.z,
+      rotY: 0,
+    };
+    setLayoutItems((prev) => [...prev, newItem]);
+    setSelectedFurnitureId(id);
+    setEditLayoutMode(true);
+    setLogs((prev) => [
+      { ts: nowTimeLabel(), msg: `Добавлено: ${spec.shortLabel} (${spot.x}, ${spot.z})` },
+      ...prev.slice(0, 24),
+    ]);
+  };
+
+  const handleResetLayout = () => {
+    setLayoutItems(DEFAULT_OFFICE_LAYOUT);
+    setInteriorStyle('swiss');
+    setSelectedFurnitureId(null);
+    setEditLayoutMode(false);
+    setLogs((prev) => [
+      { ts: nowTimeLabel(), msg: 'Интерьер и мебель сброшены к стандартной планировке' },
       ...prev.slice(0, 24),
     ]);
   };
@@ -315,7 +489,7 @@ export default function App({ onBack } = {}) {
 
     scenario.steps.forEach((step) => {
       const id = setTimeout(() => {
-        setAgents((prev) => applyScenarioStep(prev, step));
+        setAgents((prev) => applyScenarioStep(prev, step, layoutEnvRef.current));
         setSelectedAgentId(step.agentId);
         setLogs((prev) => [{ ts: nowTimeLabel(), msg: step.log }, ...prev.slice(0, 24)]);
       }, step.atSec * 1000);
@@ -326,7 +500,7 @@ export default function App({ onBack } = {}) {
       scenarioRunningRef.current = false;
       setScenarioState({ running: false, activeId: null });
       setLogs((prev) => [
-        { ts: nowTimeLabel(), msg: `Scenario "${scenario.title}" completed` },
+        { ts: nowTimeLabel(), msg: `Сценарий "${scenario.title}" завершён` },
         ...prev.slice(0, 24),
       ]);
     }, scenario.durationSec * 1000);
@@ -334,7 +508,7 @@ export default function App({ onBack } = {}) {
   };
 
   const handleExportData = () => {
-    const payload = JSON.stringify({ exportedAt: new Date().toISOString(), feed, agents }, null, 2);
+    const payload = JSON.stringify({ exportedAt: new Date().toISOString(), interiorStyle, layoutItems, feed, agents }, null, 2);
     const blob = new Blob([payload], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -342,7 +516,7 @@ export default function App({ onBack } = {}) {
     a.download = `swiss-lab-${feed.isMock ? 'mock' : 'owner'}-snapshot.json`;
     a.click();
     URL.revokeObjectURL(url);
-    setLogs((prev) => [{ ts: nowTimeLabel(), msg: 'Exported office JSON snapshot' }, ...prev.slice(0, 24)]);
+    setLogs((prev) => [{ ts: nowTimeLabel(), msg: 'Экспортирован JSON-снимок офиса' }, ...prev.slice(0, 24)]);
   };
 
   const handleRebootInstance = () => {
@@ -350,10 +524,10 @@ export default function App({ onBack } = {}) {
     scenarioRunningRef.current = false;
     setScenarioState({ running: false, activeId: null });
     setActiveDepartment('all');
-    if (config?.agents) setAgents(createInitialAgents(config.agents));
+    if (config?.agents) setAgents(createInitialAgents(config.agents, layoutEnvRef.current));
     setCameraCommand({ type: 'reset', ts: Date.now() });
     setLastSyncSec(0);
-    setLogs((prev) => [{ ts: nowTimeLabel(), msg: 'Rebooted Swiss Lab campus' }, ...prev.slice(0, 24)]);
+    setLogs((prev) => [{ ts: nowTimeLabel(), msg: 'Офис перезапущен' }, ...prev.slice(0, 24)]);
   };
 
   return (
@@ -427,15 +601,24 @@ export default function App({ onBack } = {}) {
           <div className="ruler-frame">
             <div className="stage-toolbar-top">
               <span className="stage-pill">
-                {DEPARTMENTS[activeDepartment]?.code || 'CAMPUS // 2×2'}
+                {editLayoutMode
+                  ? '✎ ПЛАНИРОВКА: ТЯНИТЕ МЕБЕЛЬ ПО ПОЛУ'
+                  : DEPARTMENTS[activeDepartment]?.code || 'КАМПУС // 2×2'}
               </span>
               <div className="stage-right-tools">
+                <button
+                  type="button"
+                  className={`stage-pill stage-pill-btn ${editLayoutMode ? 'is-active' : ''}`}
+                  onClick={() => setEditLayoutMode((v) => !v)}
+                >
+                  {editLayoutMode ? '✓ ГОТОВО' : '✎ ИНТЕРЬЕР'}
+                </button>
                 <button
                   type="button"
                   className={`stage-pill stage-pill-btn ${showLabels ? 'is-active' : ''}`}
                   onClick={() => setShowLabels((v) => !v)}
                 >
-                  {showLabels ? 'LABELS: ON' : 'LABELS: OFF'}
+                  {showLabels ? 'ИМЕНА: ВКЛ' : 'ИМЕНА: ВЫКЛ'}
                 </button>
                 <div className="cam-group" role="group" aria-label="Camera controls">
                   <button
@@ -470,6 +653,10 @@ export default function App({ onBack } = {}) {
               theme={theme}
               agents={agents}
               feed={feed}
+              layoutItems={layoutItems}
+              interiorStyle={interiorStyle}
+              editLayoutMode={editLayoutMode}
+              selectedFurnitureId={selectedFurnitureId}
               activeDepartment={activeDepartment}
               selectedAgentId={selectedAgentId}
               selectedProjectSlug={selectedProjectSlug}
@@ -479,6 +666,8 @@ export default function App({ onBack } = {}) {
               onSelectDepartment={handleSelectDepartment}
               onOpenDepartmentBoard={handleOpenDepartmentBoard}
               onOpenProjectBoard={handleOpenProjectBoard}
+              onSelectFurniture={setSelectedFurnitureId}
+              onMoveFurniture={handleMoveFurniture}
               cameraCommand={cameraCommand}
             />
           </div>
@@ -488,6 +677,11 @@ export default function App({ onBack } = {}) {
           brand={config?.brand}
           feed={feed}
           agents={agents}
+          stations={compiledLayout.stations}
+          layoutItems={layoutItems}
+          interiorStyle={interiorStyle}
+          editLayoutMode={editLayoutMode}
+          selectedFurnitureId={selectedFurnitureId}
           activeDepartment={activeDepartment}
           selectedAgentId={selectedAgentId}
           selectedProjectSlug={selectedProjectSlug}
@@ -500,7 +694,13 @@ export default function App({ onBack } = {}) {
           onOpenDepartmentBoard={handleOpenDepartmentBoard}
           onSelectAgent={setSelectedAgentId}
           onSelectProject={setSelectedProjectSlug}
-          onAssignStation={handleAssignStation}
+          onAssignTask={handleAssignTask}
+          onToggleEditLayout={setEditLayoutMode}
+          onChangeInteriorStyle={setInteriorStyle}
+          onRotateFurniture={handleRotateFurniture}
+          onDeleteFurniture={handleDeleteFurniture}
+          onAddFurniture={handleAddFurniture}
+          onResetLayout={handleResetLayout}
           onRunScenario={handleRunScenario}
           onOpenOwnerModal={() => {
             setOwnerError('');

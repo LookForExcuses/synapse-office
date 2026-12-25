@@ -11,12 +11,20 @@ import {
   STATIONS,
   applyScenarioStep,
   assignAgentStation,
+  assignAgentTask,
+  compileOfficeLayout,
   createInitialAgents,
   findPath,
   hasLineOfSight,
   isPointBlocked,
   tickSimulation,
 } from '../src/lib/officeSimulation.js';
+import {
+  DEFAULT_OFFICE_LAYOUT,
+  FURNITURE_CATALOG,
+  INTERIOR_STYLES,
+  isFurniturePlacementValid,
+} from '../src/lib/officeLayout.js';
 import {
   loadProjectsFeed,
   normalizeProject,
@@ -260,4 +268,42 @@ test('getDepartmentPreviewSummary produces distinct glow colors, 3 KPIs, and row
     assert.ok(summary.rows.length >= 2, `Expected preview rows for ${deptId}`);
   }
   assert.equal(colors.size, 4, 'Each department board should have its own accent glow color');
+});
+
+test('agents start seated at PCs, accept custom tasks, and move cleanly around rearranged furniture', () => {
+  const agents = createInitialAgents(sampleConfig.agents);
+  assert.equal(agents.filter((a) => a.seated).length, 8, 'All 8 agents should sit at their PC workstations');
+
+  // Assign custom task to server cluster & verify agent walks then completes task
+  let simAgents = agents.map((a) =>
+    a.id === 'agent_03'
+      ? assignAgentTask(a, { stationKind: 'server', task: 'Проверка D1 кластера', durationSec: 5 }, agents)
+      : a
+  );
+  const kira = simAgents.find((a) => a.id === 'agent_03');
+  assert.equal(kira.moving, true);
+  assert.equal(kira.seated, false);
+  assert.equal(kira.task, 'Проверка D1 кластера');
+
+  let completedEvent = null;
+  for (let i = 0; i < 400; i += 1) {
+    simAgents = tickSimulation(simAgents, 0.05, i * 0.05, {
+      autoRoam: true,
+      onTaskComplete: (ag, taskName) => {
+        completedEvent = { id: ag.id, taskName };
+      },
+    });
+  }
+  assert.ok(completedEvent && completedEvent.id === 'agent_03');
+
+  // Test dynamic furniture compilation & validation
+  assert.ok(Object.keys(INTERIOR_STYLES).length >= 4);
+  assert.ok(Object.keys(FURNITURE_CATALOG).length >= 10);
+  const customLayout = DEFAULT_OFFICE_LAYOUT.map((item) =>
+    item.id === 'ws_rnd_1' ? { ...item, x: -2.25, z: -3.50, rotY: Math.PI / 2 } : item
+  );
+  assert.equal(isFurniturePlacementValid(customLayout[0], customLayout), true);
+  const compiled = compileOfficeLayout(customLayout);
+  assert.ok(compiled.stations.ws_rnd_1.isSeated);
+  assert.notEqual(compiled.stations.ws_rnd_1.seatX, STATIONS.ws_rnd_1.seatX);
 });

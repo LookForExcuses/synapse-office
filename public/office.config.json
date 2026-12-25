@@ -20,12 +20,12 @@
     {
       "id": "agent_03",
       "name": "Kira",
-      "role": "R&D Architect",
+      "role": "R&D Архитектор",
       "department": "rnd",
       "modelUrl": "/models/agent_architect.glb",
-      "station": "desk_rnd_1",
+      "station": "ws_rnd_1",
       "accent": "#d97706",
-      "task": "Reviewing 3D office diorama PRs"
+      "task": "Код-ревью 3D-офиса и сборка релизов"
     },
     {
       "id": "agent_05",
@@ -33,59 +33,59 @@
       "role": "Release Ops",
       "department": "rnd",
       "modelUrl": "/models/agent_release.glb",
-      "station": "board_rnd",
+      "station": "ws_rnd_2",
       "accent": "#ea580c",
-      "task": "Verifying v3.0.0 desktop artifacts"
+      "task": "Тестирование артефактов и SDK v3.0"
     },
     {
       "id": "agent_04",
       "name": "Eva",
-      "role": "Media Producer",
+      "role": "Медиа-продюсер",
       "department": "content",
       "modelUrl": "/models/agent_media.glb",
-      "station": "desk_content",
+      "station": "ws_content_1",
       "accent": "#0284c7",
-      "task": "Rendering vertical reel timeline"
+      "task": "Монтаж вертикальных Reels и таймлайн"
     },
     {
       "id": "agent_02",
       "name": "Alex",
-      "role": "Pipeline Runner",
+      "role": "Пайплайн-раннер",
       "department": "content",
       "modelUrl": "/models/agent_runner.glb",
-      "station": "board_content",
+      "station": "ws_content_2",
       "accent": "#0f766e",
-      "task": "Syncing scheduled media drafts"
+      "task": "Генерация превью и черновиков постов"
     },
     {
       "id": "agent_06",
       "name": "Nora",
-      "role": "Bot Fleet Lead",
+      "role": "Тимлид TG-ботов",
       "department": "bots",
       "modelUrl": "/models/agent_bots.glb",
-      "station": "desk_bots_1",
+      "station": "ws_bots_1",
       "accent": "#7c3aed",
-      "task": "Auditing funnel gate conversions"
+      "task": "Аудит конверсии воронки @aidevsecopsbot"
     },
     {
       "id": "agent_07",
       "name": "Vega",
-      "role": "Funnel AI",
+      "role": "Воронка и AI",
       "department": "bots",
       "modelUrl": "/models/agent_synth.glb",
-      "station": "board_bots",
+      "station": "ws_bots_2",
       "accent": "#9333ea",
-      "task": "Tuning LLM bot response latency"
+      "task": "Тюнинг задержки LLM-ответов в ботах"
     },
     {
       "id": "agent_01",
       "name": "Leo",
-      "role": "Core Analyst",
+      "role": "Аналитик данных",
       "department": "ops",
       "modelUrl": "/models/agent_analyst.glb",
-      "station": "desk_ops",
+      "station": "ws_ops_1",
       "accent": "#15803d",
-      "task": "Correlating cohort & MRR signals"
+      "task": "Когортный анализ выручки и MRR"
     },
     {
       "id": "agent_08",
@@ -93,9 +93,9 @@
       "role": "Infra SRE",
       "department": "ops",
       "modelUrl": "/models/agent_infra.glb",
-      "station": "server_cluster",
+      "station": "ws_ops_2",
       "accent": "#b45309",
-      "task": "Monitoring edge worker heartbeats"
+      "task": "Мониторинг воркеров Cloudflare и D1"
     }
   ],
   "demoProjects": [

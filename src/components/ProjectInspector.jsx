@@ -1,5 +1,10 @@
 import { useState } from 'react';
-import { DEMO_SCENARIOS, DEPARTMENTS, STATIONS } from '../lib/officeSimulation';
+import { DEMO_SCENARIOS, DEPARTMENTS } from '../lib/officeSimulation';
+import {
+  FURNITURE_CATALOG,
+  INTERIOR_STYLES,
+  TASK_PRESETS,
+} from '../lib/officeLayout';
 
 const SPARKLINE_POINTS = [18, 22, 20, 34, 29, 44, 41, 56, 51, 68, 63, 74, 88, 82];
 
@@ -256,6 +261,11 @@ export default function ProjectInspector({
   brand,
   feed,
   agents,
+  stations = {},
+  layoutItems = [],
+  interiorStyle = 'swiss',
+  editLayoutMode = false,
+  selectedFurnitureId = null,
   activeDepartment = 'all',
   selectedAgentId,
   selectedProjectSlug,
@@ -268,7 +278,13 @@ export default function ProjectInspector({
   onOpenDepartmentBoard,
   onSelectAgent,
   onSelectProject,
-  onAssignStation,
+  onAssignTask,
+  onToggleEditLayout,
+  onChangeInteriorStyle,
+  onRotateFurniture,
+  onDeleteFurniture,
+  onAddFurniture,
+  onResetLayout,
   onRunScenario,
   onOpenOwnerModal,
   onLockOwner,
@@ -277,6 +293,8 @@ export default function ProjectInspector({
   onRebootInstance,
 }) {
   const [drawerTab, setDrawerTab] = useState('dept');
+  const [customTaskText, setCustomTaskText] = useState('');
+  const [customStationId, setCustomStationId] = useState('');
   const sparkSource =
     Array.isArray(feed.activity24h) &&
     feed.activity24h.length >= 2 &&
@@ -285,12 +303,15 @@ export default function ProjectInspector({
       : SPARKLINE_POINTS;
   const { line, area } = buildSparklinePaths(sparkSource);
 
-  const effectiveTab = activeDepartment !== 'all' && drawerTab === 'agents' ? 'agents' : drawerTab;
+  const effectiveTab = editLayoutMode ? 'interior' : drawerTab;
   const visibleAgents =
     activeDepartment === 'all'
       ? agents
       : agents.filter((a) => a.department === activeDepartment);
-  const selectedAgent = agents.find((a) => a.id === selectedAgentId) || null;
+  const selectedAgent = agents.find((a) => a.id === selectedAgentId) || agents[0] || null;
+  const selectedFurniture =
+    layoutItems.find((item) => item.id === selectedFurnitureId) || null;
+  const stationList = Object.values(stations);
 
   const deptLabel = DEPARTMENTS[activeDepartment]?.code || 'КАМПУС // ВСЕ ОТДЕЛЫ';
   const showDeptDashboard = activeDepartment !== 'all' ? activeDepartment : 'ops';
@@ -379,13 +400,16 @@ export default function ProjectInspector({
         </div>
       </div>
 
-      <div className="subtabs-bar" role="tablist" aria-label="Раздел инспектора">
+      <div className="subtabs-bar is-four" role="tablist" aria-label="Раздел инспектора">
         <button
           type="button"
           role="tab"
           aria-selected={effectiveTab === 'dept'}
           className={`subtab-btn ${effectiveTab === 'dept' ? 'is-active' : ''}`}
-          onClick={() => setDrawerTab('dept')}
+          onClick={() => {
+            if (editLayoutMode) onToggleEditLayout?.(false);
+            setDrawerTab('dept');
+          }}
         >
           ДАШБОРД
         </button>
@@ -394,16 +418,31 @@ export default function ProjectInspector({
           role="tab"
           aria-selected={effectiveTab === 'agents'}
           className={`subtab-btn ${effectiveTab === 'agents' ? 'is-active' : ''}`}
-          onClick={() => setDrawerTab('agents')}
+          onClick={() => {
+            if (editLayoutMode) onToggleEditLayout?.(false);
+            setDrawerTab('agents');
+          }}
         >
-          АГЕНТЫ ({visibleAgents.length})
+          ЗАДАЧИ ({visibleAgents.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={effectiveTab === 'interior'}
+          className={`subtab-btn ${effectiveTab === 'interior' ? 'is-active' : ''}`}
+          onClick={() => setDrawerTab('interior')}
+        >
+          ИНТЕРЬЕР
         </button>
         <button
           type="button"
           role="tab"
           aria-selected={effectiveTab === 'sandbox'}
           className={`subtab-btn ${effectiveTab === 'sandbox' ? 'is-active' : ''}`}
-          onClick={() => setDrawerTab('sandbox')}
+          onClick={() => {
+            if (editLayoutMode) onToggleEditLayout?.(false);
+            setDrawerTab('sandbox');
+          }}
         >
           СЦЕНАРИИ
         </button>
@@ -445,11 +484,12 @@ export default function ProjectInspector({
       {effectiveTab === 'agents' && (
         <div className="agents-section">
           <div className="section-head">
-            TEAM ({visibleAgents.length})
+            КОМАНДА ({visibleAgents.length}) — НАЖМИТЕ ДЛЯ ЗАДАНИЯ
           </div>
           <ul className="agent-table">
             {visibleAgents.map((agent) => {
               const isSelected = selectedAgentId === agent.id;
+              const pct = Math.round(agent.taskProgress || 0);
               return (
                 <li key={agent.id} className="agent-table-item">
                   <button
@@ -457,12 +497,21 @@ export default function ProjectInspector({
                     className={`agent-line-btn ${isSelected ? 'is-selected' : ''}`}
                     onClick={() => onSelectAgent(agent.id)}
                   >
-                    <span className="agent-code-name">
-                      {agent.code} // {agent.name}
-                    </span>
-                    <span className="agent-station-text">
-                      · {agent.statusText || agent.state.toUpperCase()}
-                    </span>
+                    <div className="agent-line-main">
+                      <span className="agent-code-name">
+                        {agent.name} · <span className="agent-role-muted">{agent.role}</span>
+                      </span>
+                      <span className={`agent-seat-tag ${agent.seated ? 'is-seated' : ''}`}>
+                        {agent.seated ? 'ЗА ПК / СИДИТ' : agent.moving ? 'В ПУТИ' : 'НА ТОЧКЕ'}
+                      </span>
+                    </div>
+                    <div className="agent-task-line">{agent.task}</div>
+                    <div className="agent-progress-track">
+                      <div
+                        className="agent-progress-fill"
+                        style={{ width: `${pct}%`, background: agent.accent }}
+                      />
+                    </div>
                   </button>
                 </li>
               );
@@ -472,25 +521,155 @@ export default function ProjectInspector({
           {selectedAgent && (
             <div className="dispatch-box">
               <div className="dispatch-title">
-                DISPATCH {selectedAgent.name} ({selectedAgent.department.toUpperCase()}) — {selectedAgent.task}
+                НАЗНАЧИТЬ ЗАДАЧУ · {selectedAgent.name.toUpperCase()} ({selectedAgent.completedTasks || 0} вып.)
               </div>
-              <div className="zone-pills">
-                {Object.values(STATIONS)
-                  .filter((st) => activeDepartment === 'all' || st.department === activeDepartment)
-                  .slice(0, 6)
-                  .map((st) => (
-                    <button
-                      key={st.id}
-                      type="button"
-                      className={`zone-pill-btn ${selectedAgent.targetStation === st.id ? 'is-active' : ''}`}
-                      onClick={() => onAssignStation(selectedAgent.id, st.id)}
-                    >
-                      {st.label}
-                    </button>
-                  ))}
+              <form
+                className="task-assign-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const txt = customTaskText.trim();
+                  if (!txt && !customStationId) return;
+                  onAssignTask?.(selectedAgent.id, {
+                    stationId: customStationId || selectedAgent.homeStation || selectedAgent.station,
+                    task: txt || 'Выполнение порученной задачи',
+                    durationSec: 16,
+                    byUser: true,
+                  });
+                  setCustomTaskText('');
+                }}
+              >
+                <input
+                  type="text"
+                  className="task-input"
+                  placeholder="Напр.: Проверить PR и задеплоить..."
+                  value={customTaskText}
+                  onChange={(e) => setCustomTaskText(e.target.value)}
+                />
+                <div className="task-select-row">
+                  <select
+                    className="task-station-select"
+                    value={customStationId}
+                    onChange={(e) => setCustomStationId(e.target.value)}
+                  >
+                    <option value="">Свой стол / Автовыбор зоны</option>
+                    {stationList.map((st) => (
+                      <option key={st.id} value={st.id}>
+                        {st.label} ({st.department.toUpperCase()})
+                      </option>
+                    ))}
+                  </select>
+                  <button type="submit" className="task-submit-btn">
+                    ▶ ПОРУЧИТЬ
+                  </button>
+                </div>
+              </form>
+
+              <div className="dispatch-subhead">БЫСТРЫЕ КОМАНДЫ В 1 КЛИК:</div>
+              <div className="preset-grid">
+                {TASK_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    className="zone-pill-btn"
+                    onClick={() =>
+                      onAssignTask?.(selectedAgent.id, {
+                        ...preset,
+                        byUser: true,
+                      })
+                    }
+                  >
+                    {preset.label}
+                  </button>
+                ))}
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {effectiveTab === 'interior' && (
+        <div className="agents-section">
+          <button
+            type="button"
+            className={`layout-edit-toggle ${editLayoutMode ? 'is-active' : ''}`}
+            onClick={() => onToggleEditLayout?.(!editLayoutMode)}
+          >
+            {editLayoutMode
+              ? '✓ ЗАВЕРШИТЬ ПЛАНИРОВКУ (ИДЁТ СВОБОДНАЯ КАМЕРА)'
+              : '✎ ВКЛЮЧИТЬ ПЕРЕСТАНОВКУ МЕБЕЛИ В 3D'}
+          </button>
+
+          <div className="section-head">СТИЛЬ ОТДЕЛКИ И МАТЕРИАЛОВ</div>
+          <div className="style-grid">
+            {Object.values(INTERIOR_STYLES).map((st) => (
+              <button
+                key={st.id}
+                type="button"
+                className={`style-chip-btn ${interiorStyle === st.id ? 'is-active' : ''}`}
+                onClick={() => onChangeInteriorStyle?.(st.id)}
+              >
+                <span
+                  className="style-swatch"
+                  style={{ background: `#${st.deskTop.toString(16).padStart(6, '0')}` }}
+                />
+                <span>{st.label}</span>
+              </button>
+            ))}
+          </div>
+
+          {selectedFurniture ? (
+            <div className="dispatch-box">
+              <div className="dispatch-title">
+                ВЫБРАНО: {selectedFurniture.label || FURNITURE_CATALOG[selectedFurniture.type]?.label}
+              </div>
+              <div className="furniture-coords mono-num">
+                X: {selectedFurniture.x.toFixed(2)}м · Z: {selectedFurniture.z.toFixed(2)}м · Поворот:{' '}
+                {Math.round((((selectedFurniture.rotY || 0) * 180) / Math.PI) % 360)}°
+              </div>
+              <div className="furniture-action-row">
+                <button
+                  type="button"
+                  className="swiss-btn"
+                  onClick={() => onRotateFurniture?.(selectedFurniture.id)}
+                >
+                  ↻ ПОВЕРНУТЬ 90°
+                </button>
+                <button
+                  type="button"
+                  className="swiss-btn danger-btn"
+                  onClick={() => onDeleteFurniture?.(selectedFurniture.id)}
+                >
+                  🗑 УДАЛИТЬ
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="dept-card-row">
+              <div className="dept-row-sub">
+                {editLayoutMode
+                  ? 'Кликните и перетащите любой стол, диван, кофе-бар или стойку прямо на полу 3D-офиса.'
+                  : 'Включите режим перестановки сверху, чтобы двигать и поворачивать мебель мышкой в 3D.'}
+              </div>
+            </div>
+          )}
+
+          <div className="section-head">ДОБАВИТЬ СОВРЕМЕННУЮ МЕБЕЛЬ В ОФИС</div>
+          <div className="catalog-grid">
+            {Object.values(FURNITURE_CATALOG).map((item) => (
+              <button
+                key={item.type}
+                type="button"
+                className="zone-pill-btn"
+                onClick={() => onAddFurniture?.(item.type)}
+              >
+                + {item.shortLabel}
+              </button>
+            ))}
+          </div>
+
+          <button type="button" className="swiss-btn" onClick={() => onResetLayout?.()}>
+            ↺ СБРОСИТЬ К СТАНДАРТНОМУ ОФИСУ
+          </button>
         </div>
       )}
 
