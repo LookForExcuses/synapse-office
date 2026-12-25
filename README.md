@@ -1,6 +1,8 @@
 # Synapse Office (`Swiss Lab` 3D Campus)
 
 [![CI](https://github.com/LookForExcuses/synapse-office/actions/workflows/ci.yml/badge.svg)](https://github.com/LookForExcuses/synapse-office/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/badge/release-v3.1.0-F59E0B)](https://github.com/LookForExcuses/synapse-office/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/LookForExcuses/synapse-office/total?label=downloads&color=16a34a)](https://github.com/LookForExcuses/synapse-office/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-amber.svg)](./LICENSE)
 [![Live Demo](https://img.shields.io/badge/Live_Demo-labsnotes.xyz%2Foffice-111110)](https://labsnotes.xyz/office)
 [![Telegram](https://img.shields.io/badge/Telegram-%40aidevsecopsbot-0284c7)](https://t.me/aidevsecopsbot)
