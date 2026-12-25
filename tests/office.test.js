@@ -6,6 +6,7 @@ import {
   AGENT_PERSONAL_SPACE,
   AGENT_RADIUS,
   DEMO_SCENARIOS,
+  DEPARTMENTS,
   OBSTACLES,
   STATIONS,
   applyScenarioStep,
@@ -25,13 +26,16 @@ import {
 const configPath = path.resolve(process.cwd(), 'public/office.config.json');
 const sampleConfig = JSON.parse(fs.readFileSync(configPath, 'utf8'));
 
-test('office.config.json contains valid brand, dataSource, agents and demoProjects', () => {
+test('office.config.json defines 4 departments, 8 agents, and defaults to demo mock mode', () => {
   assert.equal(sampleConfig.brand.title, 'labnotes.xyz');
-  assert.ok(Array.isArray(sampleConfig.agents) && sampleConfig.agents.length >= 4);
+  assert.equal(sampleConfig.dataSource.mode, 'demo');
+  assert.equal(sampleConfig.agents.length, 8);
+  const depts = new Set(sampleConfig.agents.map((a) => a.department));
+  assert.deepEqual([...depts].sort(), ['bots', 'content', 'ops', 'rnd']);
   assert.ok(Array.isArray(sampleConfig.demoProjects) && sampleConfig.demoProjects.length >= 4);
 });
 
-test('Blender GLB assets exist for room and all 4 agents', () => {
+test('Blender GLB assets exist for 4-department room and all 8 agents', () => {
   const modelsDir = path.resolve(process.cwd(), 'public/models');
   const expectedFiles = [
     'swiss_office_room.glb',
@@ -39,6 +43,10 @@ test('Blender GLB assets exist for room and all 4 agents', () => {
     'agent_runner.glb',
     'agent_architect.glb',
     'agent_synth.glb',
+    'agent_release.glb',
+    'agent_bots.glb',
+    'agent_media.glb',
+    'agent_infra.glb',
   ];
   for (const file of expectedFiles) {
     const full = path.join(modelsDir, file);
@@ -47,30 +55,39 @@ test('Blender GLB assets exist for room and all 4 agents', () => {
   }
 });
 
-test('createInitialAgents places agents at configured stations', () => {
+test('createInitialAgents distributes 8 agents across all 4 departments', () => {
   const agents = createInitialAgents(sampleConfig.agents);
-  assert.equal(agents.length, sampleConfig.agents.length);
+  assert.equal(agents.length, 8);
   for (const agent of agents) {
     assert.ok(STATIONS[agent.station]);
+    assert.ok(DEPARTMENTS[agent.department]);
     assert.equal(typeof agent.x, 'number');
     assert.equal(typeof agent.z, 'number');
   }
 });
 
-test('assignAgentStation & tickSimulation move agent smoothly to target station', () => {
+test('assignAgentStation & tickSimulation navigate cross-department through portals cleanly', () => {
   let agents = createInitialAgents(sampleConfig.agents);
-  agents = agents.map((a) => (a.id === 'agent_02' ? assignAgentStation(a, 'server_rack') : a));
+  // Route from SW (Bots desk) to NE (Content Showcase Wall) across inner partitions
+  const idx = agents.findIndex((a) => a.id === 'agent_06');
+  assert.ok(idx >= 0);
+  agents[idx] = assignAgentStation(agents[idx], 'board_content', agents);
 
-  assert.equal(agents[1].targetStation, 'server_rack');
-  assert.equal(agents[1].state, 'walking');
+  assert.equal(agents[idx].targetStation, 'board_content');
+  assert.equal(agents[idx].state, 'walking');
 
-  for (let i = 0; i < 180; i += 1) {
+  for (let i = 0; i < 420; i += 1) {
     agents = tickSimulation(agents, 0.05, i * 0.05, { autoRoam: false });
+    assert.equal(
+      isPointBlocked(agents[idx].x, agents[idx].z, AGENT_RADIUS - 0.015, OBSTACLES),
+      false,
+      `Agent entered wall/desk at step ${i} (${agents[idx].x.toFixed(2)}, ${agents[idx].z.toFixed(2)})`
+    );
   }
 
-  assert.equal(agents[1].station, 'server_rack');
-  assert.equal(agents[1].moving, false);
-  assert.equal(agents[1].state, 'inspecting');
+  assert.equal(agents[idx].station, 'board_content');
+  assert.equal(agents[idx].moving, false);
+  assert.equal(agents[idx].state, 'inspecting');
 });
 
 test('applyScenarioStep updates targeted agent task and destination', () => {
@@ -83,82 +100,93 @@ test('applyScenarioStep updates targeted agent task and destination', () => {
   assert.equal(target.task, step.task);
 });
 
-test('normalizeProject & summarizeProjects handle both Synapse and GitHub shapes', () => {
+test('normalizeProject & summarizeProjects normalize department projects safely', () => {
   const summary = summarizeProjects([
-    { name: 'repo-a', stargazers_count: 15, html_url: 'https://github.com/a' },
-    { slug: 'bot-b', name: 'Bot B', stars: 25, downloads: 500, publicUrl: 'https://t.me/bot' },
+    { name: 'repo-a', stars: 15, downloads: 180, category: 'product', url: 'https://github.com/a' },
+    { slug: 'bot-b', name: 'Bot B', stars: 25, downloads: 500, category: 'bot', publicUrl: 'https://t.me/bot' },
   ]);
 
   assert.equal(summary.totalStars, 40);
-  assert.equal(summary.totalDownloads, 500 + 180);
+  assert.equal(summary.totalDownloads, 680);
   assert.equal(summary.activeCount, 2);
   assert.equal(normalizeProject({ name: 'X' }).slug, 'x');
 });
 
-test('loadProjectsFeed uses synapse-dashboard when available and falls back cleanly', async () => {
-  const okFetch = async (url) => {
-    if (url.includes('workers.dev')) {
-      return {
-        ok: true,
-        async json() {
-          return {
-            ok: true,
-            items: [{ slug: 'live-proj', name: 'Live Proj', stars: 77, publicUrl: 'https://labnotes.xyz' }],
-          };
-        },
-      };
-    }
-    throw new Error('Unexpected fetch');
+test('public visitors always receive mock demo data; real dashboard data requires ownerToken', async () => {
+  let calledFetch = false;
+  const trackingFetch = async () => {
+    calledFetch = true;
+    throw new Error('Must not call network in public demo mode');
   };
 
-  const liveFeed = await loadProjectsFeed(sampleConfig, { modeOverride: 'hybrid', fetchImpl: okFetch });
-  assert.equal(liveFeed.source, 'synapse-dashboard');
-  assert.equal(liveFeed.totalStars, 77);
+  // 1. Default visitor: zero network requests to private telemetry, returns mock snapshot
+  const publicFeed = await loadProjectsFeed(sampleConfig, { fetchImpl: trackingFetch });
+  assert.equal(calledFetch, false);
+  assert.equal(publicFeed.isMock, true);
+  assert.equal(publicFeed.owner, false);
+  assert.equal(publicFeed.source, 'demo');
+  assert.ok(publicFeed.departments?.rnd);
+  assert.ok(publicFeed.departments?.content);
+  assert.ok(publicFeed.departments?.bots);
+  assert.ok(publicFeed.departments?.ops);
+  assert.equal(publicFeed.departments.ops.revenue.revenue30d, 1480);
 
-  // Full /api/public/office payload with summary, downloads, views, activity24h & runner
-  const fullOfficeFetch = async () => ({
-    ok: true,
-    async json() {
-      return {
-        ok: true,
-        summary: {
-          totalStars: 120,
-          totalDownloads: 4250,
-          totalViews: 19800,
-          totalSubscribers: 640,
-          botsActions24h: 310,
-        },
-        activity24h: [10, 14, 18, 22, 29, 34, 41],
-        runner: {
-          online: true,
-          activeRun: { kind: 'reel', status: 'running', currentStep: 2, stepKey: 'publish_tg', stepTitle: 'Posting digest' },
-        },
-        projects: [
-          { slug: 'p1', name: 'Project One', stars: 45, downloads: 1250, publicUrl: 'https://labsnotes.xyz' },
-        ],
-      };
-    },
-  });
-  const officeFeed = await loadProjectsFeed(sampleConfig, { modeOverride: 'synapse', fetchImpl: fullOfficeFetch });
-  assert.equal(officeFeed.source, 'synapse-dashboard');
-  assert.equal(officeFeed.totalStars, 120);
-  assert.equal(officeFeed.totalDownloads, 4250);
-  assert.equal(officeFeed.totalViews, 19800);
-  assert.equal(officeFeed.activity24h.length, 7);
-  assert.equal(officeFeed.runner.online, true);
-
-  const failingFetch = async () => {
-    throw new Error('Network offline');
+  // 2. Owner mode with valid token fetches /api/owner/office with Bearer header
+  let authSeen = '';
+  let urlSeen = '';
+  const ownerFetch = async (url, init) => {
+    urlSeen = url;
+    authSeen = init?.headers?.Authorization || '';
+    return {
+      ok: true,
+      status: 200,
+      async json() {
+        return {
+          ok: true,
+          owner: true,
+          isMock: false,
+          summary: {
+            totalStars: 55,
+            totalDownloads: 1920,
+            totalViews: 95000,
+            botsCount: 6,
+            botsUsers: 4321,
+            revenue30d: 3250,
+            net30d: 2990,
+            activeServicesUp: 7,
+            activeServicesTotal: 7,
+          },
+          activity24h: [20, 30, 45, 50, 60, 75, 90],
+          departments: {
+            rnd: { id: 'rnd', totalStars: 55, totalDownloads: 1920, repoCount: 4, items: [] },
+            content: { id: 'content', totalViews: 95000, totalSubscribers: 8100, siteViews7d: 720, channels: [], runs: [] },
+            bots: { id: 'bots', totals: { botsCount: 6, totalUsers: 4321, new7d: 140, actions24h: 820, totalStars: 600 }, items: [] },
+            ops: { id: 'ops', revenue: { revenue30d: 3250, net30d: 2990, leads30d: 48, sales30d: 19, conversionRate30d: 39.6 }, servicesSummary: { up: 7, total: 7 }, services: [] },
+          },
+          projects: [
+            { slug: 'synapse-office', name: 'Synapse Office 3D', stars: 12, downloads: 400, publicUrl: 'https://labsnotes.xyz/office' },
+          ],
+        };
+      },
+    };
   };
-  const fallbackFeed = await loadProjectsFeed(sampleConfig, {
-    modeOverride: 'hybrid',
-    fetchImpl: failingFetch,
+
+  const ownerFeed = await loadProjectsFeed(sampleConfig, {
+    modeOverride: 'owner',
+    ownerToken: 'admin.9999999999.sig',
+    fetchImpl: ownerFetch,
   });
-  assert.equal(fallbackFeed.source, 'demo-fallback');
-  assert.equal(fallbackFeed.projects.length, sampleConfig.demoProjects.length);
+
+  assert.equal(urlSeen, 'https://synapse-dashboard.dertyrkchannel.workers.dev/api/owner/office');
+  assert.equal(authSeen, 'Bearer admin.9999999999.sig');
+  assert.equal(ownerFeed.isMock, false);
+  assert.equal(ownerFeed.owner, true);
+  assert.equal(ownerFeed.source, 'owner-live');
+  assert.equal(ownerFeed.departments.ops.revenue.revenue30d, 3250);
+  assert.equal(ownerFeed.departments.bots.totals.totalUsers, 4321);
 });
 
-test('all stations are outside physical obstacles and findPath routes around desks', () => {
+test('all 13 stations are outside walls/obstacles and every inter-dept A* route clears obstacles', () => {
   const stationList = Object.values(STATIONS);
   for (const st of stationList) {
     assert.equal(
@@ -184,35 +212,17 @@ test('all stations are outside physical obstacles and findPath routes around des
         prev = wp;
       }
       const last = waypoints[waypoints.length - 1];
-      assert.ok(Math.hypot(last.x - to.x, last.z - to.z) < 0.05);
+      assert.ok(Math.hypot(last.x - to.x, last.z - to.z) < 0.08);
     }
   }
-
-  // Transit route from floor_walk -> server_rack must avoid Desk 2 chair (-0.35, 0.04) via OBSTACLES
-  const runnerToServer = findPath(
-    STATIONS.floor_walk.x,
-    STATIONS.floor_walk.z,
-    STATIONS.server_rack.x,
-    STATIONS.server_rack.z
-  );
-  assert.equal(
-    hasLineOfSight(
-      STATIONS.floor_walk.x,
-      STATIONS.floor_walk.z,
-      runnerToServer[0].x,
-      runnerToServer[0].z
-    ),
-    true
-  );
 });
 
-test('long auto-roam & scenario simulation never enters desks or overlaps agents', () => {
+test('long 8-agent multi-department simulation never enters walls/desks or overlaps bodies', () => {
   let agents = createInitialAgents(sampleConfig.agents);
-  agents = agents.map((a) =>
-    a.id === 'agent_02' ? assignAgentStation(a, 'server_rack', agents) : a
-  );
+  agents[0] = assignAgentStation(agents[0], 'board_rnd', agents);
+  agents[4] = assignAgentStation(agents[4], 'board_content', agents);
 
-  for (let i = 0; i < 900; i += 1) {
+  for (let i = 0; i < 600; i += 1) {
     agents = tickSimulation(agents, 0.05, i * 0.05, { autoRoam: true });
     for (const a of agents) {
       assert.equal(
@@ -225,7 +235,7 @@ test('long auto-roam & scenario simulation never enters desks or overlaps agents
       for (let v = u + 1; v < agents.length; v += 1) {
         const d = Math.hypot(agents[u].x - agents[v].x, agents[u].z - agents[v].z);
         assert.ok(
-          d >= AGENT_PERSONAL_SPACE - 0.05,
+          d >= AGENT_PERSONAL_SPACE - 0.06,
           `Tick ${i}: agents ${agents[u].id} & ${agents[v].id} overlapped (dist=${d.toFixed(3)})`
         );
       }

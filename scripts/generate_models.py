@@ -142,96 +142,184 @@ def add_sphere(name, radius, loc_yup, mat, scale_yup=(1, 1, 1), segments=20, rin
 def build_office_room():
     clear_scene()
 
-    concrete_floor = make_concrete_mat("ConcreteFloor", base_val=206)
+    concrete_floor = make_concrete_mat("ConcreteFloor", base_val=208)
     concrete_wall = make_concrete_mat("ConcreteWall", base_val=192)
     steel_mat = make_mat("BrushedSteel", (0.46, 0.47, 0.48), roughness=0.30, metallic=0.75)
-    dark_steel = make_mat("DarkSteel", (0.15, 0.16, 0.17), roughness=0.36, metallic=0.68)
-    desk_top = make_mat("DeskMatte", (0.86, 0.85, 0.83), roughness=0.45, metallic=0.04)
+    dark_steel = make_mat("DarkSteel", (0.14, 0.15, 0.16), roughness=0.36, metallic=0.68)
+    desk_top = make_mat("DeskMatte", (0.87, 0.86, 0.84), roughness=0.45, metallic=0.04)
     silver_alu = make_mat("SilverAlu", (0.83, 0.84, 0.85), roughness=0.24, metallic=0.84)
-    screen_glow = make_mat("ScreenWarm", (0.99, 0.86, 0.62), roughness=0.2, emission=(1.0, 0.78, 0.40), emission_strength=1.4)
-    niche_glow = make_mat("NicheGlow", (0.99, 0.96, 0.91), roughness=0.4, emission=(1.0, 0.95, 0.86), emission_strength=0.95)
+    screen_glow = make_mat("ScreenWarm", (0.99, 0.86, 0.62), roughness=0.2, emission=(1.0, 0.78, 0.40), emission_strength=1.3)
+    niche_glow = make_mat("NicheGlow", (0.99, 0.96, 0.91), roughness=0.4, emission=(1.0, 0.95, 0.86), emission_strength=0.92)
     amber_led = make_mat("AmberLED", (0.96, 0.62, 0.08), roughness=0.2, emission=(0.96, 0.62, 0.08), emission_strength=2.2)
     green_led = make_mat("GreenLED", (0.18, 0.76, 0.42), roughness=0.2, emission=(0.18, 0.76, 0.42), emission_strength=1.8)
-    glass_mat = make_mat("GlassPane", (0.82, 0.88, 0.92), roughness=0.08, metallic=0.05, alpha=0.26)
+    glass_mat = make_mat("GlassPane", (0.82, 0.88, 0.92), roughness=0.08, metallic=0.05, alpha=0.24)
     soil_mat = make_mat("Soil", (0.18, 0.15, 0.12), roughness=0.95)
     leaf_mat = make_mat("PlantLeaf", (0.20, 0.39, 0.22), roughness=0.66)
     pot_white = make_mat("WhitePot", (0.90, 0.89, 0.86), roughness=0.55)
     leather_dark = make_mat("LeatherDark", (0.16, 0.16, 0.16), roughness=0.52)
 
-    # 1. Concrete Floor Slab (top at y=0)
-    add_box("FloorSlab", (6.6, 0.36, 6.6), (0.0, -0.18, 0.0), concrete_floor, bevel=0.025)
+    # 1. Master Concrete Floor Slab (12.4m x 12.4m, top at y=0)
+    add_box("FloorSlab", (12.4, 0.36, 12.4), (0.0, -0.18, 0.0), concrete_floor, bevel=0.025)
 
-    # 2. Left Architectural Concrete Wall (x = -3.16, running z = -3.28 .. +3.28)
-    add_box("LeftWall", (0.26, 2.88, 6.56), (-3.16, 1.44, 0.0), concrete_wall, bevel=0.02)
+    # Subtle steel floor zone inlays marking the 4 departments & central walkways
+    add_box("FloorGridX", (12.1, 0.008, 0.045), (0.0, 0.004, 0.0), dark_steel, bevel=0.002)
+    add_box("FloorGridZ", (0.045, 0.008, 12.1), (0.0, 0.004, 0.0), dark_steel, bevel=0.002)
 
-    # 3. Back Concrete Wall (z = -3.16, running x = -3.03 .. +3.28) with RECESSED SHOWCASE NICHE
-    # Left pillar (x: -3.03 .. -1.45 -> width 1.58, center -2.24)
-    add_box("BackWallLeft", (1.58, 2.88, 0.26), (-2.24, 1.44, -3.16), concrete_wall, bevel=0.018)
-    # Right pillar (x: +2.70 .. +3.28 -> width 0.58, center +2.99)
-    add_box("BackWallRight", (0.58, 2.88, 0.26), (2.99, 1.44, -3.16), concrete_wall, bevel=0.018)
-    # Bottom lintel below niche (x: -1.45 .. +2.70 -> width 4.15, center +0.625, y: 0..0.62)
-    add_box("BackWallBottom", (4.15, 0.62, 0.26), (0.625, 0.31, -3.16), concrete_wall, bevel=0.015)
-    # Top lintel above niche (y: 2.34..2.88)
-    add_box("BackWallTop", (4.15, 0.54, 0.26), (0.625, 2.61, -3.16), concrete_wall, bevel=0.015)
-    # Recessed back panel pushed backward by 0.14m
-    add_box("ShowcaseBacking", (4.15, 1.74, 0.10), (0.625, 1.48, -3.26), concrete_wall, bevel=0.01)
-    # Glowing cove surface inside niche
-    add_box("ShowcaseGlowPanel", (4.05, 1.62, 0.02), (0.625, 1.48, -3.20), niche_glow, bevel=0.005)
+    # 2. Outer Architectural Concrete Walls (West x=-6.08, North z=-6.08)
+    add_box("OuterLeftWall", (0.24, 2.92, 12.4), (-6.08, 1.46, 0.0), concrete_wall, bevel=0.02)
 
-    # 4. Cantilever Concrete Stairs along Left Wall (climbing from z=+1.75 up toward z=-0.05)
+    # Back wall with two architectural recessed showcase bays:
+    # R&D bay (x: -4.9 .. -0.9), Content showcase bay (x: +0.9 .. +5.5)
+    add_box("BackWallLeft", (1.20, 2.92, 0.24), (-5.50, 1.46, -6.08), concrete_wall, bevel=0.018)
+    add_box("BackWallCenter", (1.80, 2.92, 0.24), (0.0, 1.46, -6.08), concrete_wall, bevel=0.018)
+    add_box("BackWallRight", (0.70, 2.92, 0.24), (5.85, 1.46, -6.08), concrete_wall, bevel=0.018)
+
+    # R&D Niche
+    add_box("RndWallBottom", (4.0, 0.62, 0.24), (-2.90, 0.31, -6.08), concrete_wall, bevel=0.015)
+    add_box("RndWallTop", (4.0, 0.56, 0.24), (-2.90, 2.64, -6.08), concrete_wall, bevel=0.015)
+    add_box("RndBacking", (4.0, 1.76, 0.10), (-2.90, 1.50, -6.18), concrete_wall, bevel=0.01)
+    add_box("RndGlow", (3.85, 1.60, 0.02), (-2.90, 1.50, -6.12), niche_glow, bevel=0.005)
+
+    # Content Showcase Niche
+    add_box("ContentWallBottom", (4.6, 0.62, 0.24), (3.20, 0.31, -6.08), concrete_wall, bevel=0.015)
+    add_box("ContentWallTop", (4.6, 0.56, 0.24), (3.20, 2.64, -6.08), concrete_wall, bevel=0.015)
+    add_box("ContentBacking", (4.6, 1.76, 0.10), (3.20, 1.50, -6.18), concrete_wall, bevel=0.01)
+    add_box("ContentGlow", (4.45, 1.60, 0.02), (3.20, 1.50, -6.12), niche_glow, bevel=0.005)
+
+    # 3. Inner Connected Partitions along X=0 and Z=0 with 4 wide 1.8m portals
+    def add_portal_frame(name, cx, cz, width, is_z_axis=False):
+        rot = (0, math.pi / 2, 0) if is_z_axis else (0, 0, 0)
+        root = bpy.data.objects.new(name, None)
+        bpy.context.scene.collection.objects.link(root)
+        root.location = b_pos(cx, 0.0, cz)
+        root.rotation_euler = Euler((0.0, 0.0, rot[1]), "XYZ")
+        add_box(f"{name}_L", (0.06, 2.15, 0.22), (-width / 2, 1.075, 0), dark_steel, bevel=0.005, parent=root)
+        add_box(f"{name}_R", (0.06, 2.15, 0.22), (width / 2, 1.075, 0), dark_steel, bevel=0.005, parent=root)
+        add_box(f"{name}_Top", (width + 0.06, 0.07, 0.22), (0, 2.14, 0), dark_steel, bevel=0.005, parent=root)
+
+    # Vertical divider x = 0 (separates West & East departments)
+    # North solid segment z: -5.96 .. -3.65 (len 2.31, center -4.805)
+    add_box("InnerNS_North", (0.20, 2.18, 2.31), (0.0, 1.09, -4.805), concrete_wall, bevel=0.015)
+    # North doorway gap z: -3.65 .. -1.85 (width 1.80, center -2.75)
+    add_portal_frame("Portal_North", 0.0, -2.75, 1.80, is_z_axis=True)
+    # Center glazed concrete partition z: -1.85 .. +1.55 (len 3.40, center -0.15)
+    add_box("InnerNS_MidBase", (0.20, 0.72, 3.40), (0.0, 0.36, -0.15), concrete_wall, bevel=0.014)
+    add_box("InnerNS_MidGlass", (0.03, 1.40, 3.32), (0.0, 1.42, -0.15), glass_mat, bevel=0.003)
+    add_box("InnerNS_MidRail", (0.08, 0.05, 3.40), (0.0, 2.14, -0.15), dark_steel, bevel=0.004)
+    # South doorway gap z: +1.55 .. +3.35 (width 1.80, center +2.45)
+    add_portal_frame("Portal_South", 0.0, 2.45, 1.80, is_z_axis=True)
+    # Front low architectural plinth z: +3.35 .. +5.95 (len 2.60, center +4.65)
+    add_box("InnerNS_FrontLow", (0.20, 0.88, 2.60), (0.0, 0.44, 4.65), concrete_wall, bevel=0.014)
+    add_box("InnerNS_FrontGlass", (0.03, 0.45, 2.54), (0.0, 1.10, 4.65), glass_mat, bevel=0.003)
+
+    # Horizontal divider z = 0 (separates North & South departments)
+    # West solid segment x: -5.96 .. -3.75 (len 2.21, center -4.855)
+    add_box("InnerWE_West", (2.21, 2.18, 0.20), (-4.855, 1.09, 0.0), concrete_wall, bevel=0.015)
+    # West doorway gap x: -3.75 .. -1.95 (width 1.80, center -2.85)
+    add_portal_frame("Portal_West", -2.85, 0.0, 1.80, is_z_axis=False)
+    # Center glazed concrete partition x: -1.95 .. +1.75 (len 3.70, center -0.10)
+    add_box("InnerWE_MidBase", (3.70, 0.72, 0.20), (-0.10, 0.36, 0.0), concrete_wall, bevel=0.014)
+    add_box("InnerWE_MidGlass", (3.62, 1.40, 0.03), (-0.10, 1.42, 0.0), glass_mat, bevel=0.003)
+    add_box("InnerWE_MidRail", (3.70, 0.05, 0.08), (-0.10, 2.14, 0.0), dark_steel, bevel=0.004)
+    # East doorway gap x: +1.75 .. +3.55 (width 1.80, center +2.65)
+    add_portal_frame("Portal_East", 2.65, 0.0, 1.80, is_z_axis=False)
+    # East front plinth x: +3.55 .. +5.95 (len 2.40, center +4.75)
+    add_box("InnerWE_EastLow", (2.40, 0.88, 0.20), (4.75, 0.44, 0.0), concrete_wall, bevel=0.014)
+    add_box("InnerWE_EastGlass", (2.34, 0.45, 0.03), (4.75, 1.10, 0.0), glass_mat, bevel=0.003)
+
+    # 4. DEPT 1 (NW: R&D / OSS) - Cantilever stairs, prototype bench, planter
     for i in range(6):
-        step_z = 1.75 - i * 0.34
+        step_z = -0.80 - i * 0.36
         step_y = 0.12 + i * 0.23
-        add_box(f"StairStep_{i}", (0.72, 0.14, 0.32), (-2.67, step_y, step_z), concrete_floor, bevel=0.012)
-    add_box("StairLanding", (0.72, 0.14, 0.72), (-2.67, 0.12 + 6 * 0.23, -0.42), concrete_floor, bevel=0.014)
+        add_box(f"StairStep_{i}", (0.70, 0.14, 0.32), (-5.58, step_y, step_z), concrete_floor, bevel=0.012)
+    add_box("StairLanding", (0.70, 0.14, 0.72), (-5.58, 0.12 + 6 * 0.23, -3.02), concrete_floor, bevel=0.014)
 
-    # 5. Front-Left White Square Planter + Spiky Agave Plant
-    add_box("FrontPot", (0.38, 0.34, 0.38), (-2.68, 0.17, 2.62), pot_white, bevel=0.018)
-    for k in range(9):
-        ang = (k / 9.0) * math.pi * 2
+    # Prototype hardware bench in NW corner (-4.85, -4.35)
+    add_box("ProtoBench", (0.94, 0.76, 1.14), (-4.85, 0.38, -4.35), desk_top, bevel=0.014)
+    add_box("ProtoPrinterFrame", (0.44, 0.48, 0.42), (-4.85, 1.00, -4.45), dark_steel, bevel=0.01)
+    add_box("ProtoAmberPrint", (0.20, 0.18, 0.20), (-4.85, 0.88, -4.45), amber_led, bevel=0.01)
+
+    # 5. DEPT 2 (NE: CONTENT & MEDIA LAB) - Softbox stand + Coffee bar
+    # Studio softbox lighting stand at (+5.15, -4.65)
+    add_cyl("SoftboxBase", 0.28, 0.04, (5.15, 0.02, -4.65), dark_steel)
+    add_cyl("SoftboxPole", 0.025, 1.85, (5.15, 0.94, -4.65), steel_mat)
+    add_box("SoftboxHead", (0.58, 0.44, 0.18), (5.00, 1.82, -4.48), dark_steel, bevel=0.01, rot_yup=(0.3, -0.65, 0))
+    add_box("SoftboxDiffuser", (0.52, 0.38, 0.02), (4.94, 1.80, -4.41), niche_glow, bevel=0.004, rot_yup=(0.3, -0.65, 0))
+
+    # Espresso & coffee counter (+0.78, -1.15)
+    add_box("CoffeeCounter", (0.68, 0.84, 1.05), (0.78, 0.42, -1.15), concrete_wall, bevel=0.014)
+    add_box("CoffeeTop", (0.70, 0.04, 1.08), (0.78, 0.86, -1.15), desk_top, bevel=0.008)
+    add_box("EspressoMachine", (0.34, 0.34, 0.38), (0.76, 1.05, -1.28), silver_alu, bevel=0.01)
+    add_cyl("CoffeeMug1", 0.05, 0.10, (0.82, 0.93, -0.88), pot_white)
+    add_cyl("CoffeeMug2", 0.05, 0.10, (0.66, 0.93, -0.96), amber_led)
+
+    # 6. DEPT 3 (SW: TELEGRAM BOTS FLEET) - Wall dashboard frame + Planters
+    # Architectural frame on Left Wall for Bots Dashboard (x=-5.92, z=+2.85)
+    add_box("BotsBoardBacking", (0.08, 1.54, 2.86), (-5.92, 1.52, 2.85), dark_steel, bevel=0.012)
+    add_box("BotsBoardGlow", (0.02, 1.44, 2.74), (-5.88, 1.52, 2.85), niche_glow, bevel=0.004)
+
+    # Front-Left White Square Planter + Spiky Agave Plant (-5.35, +5.35)
+    add_box("FrontPot", (0.50, 0.38, 0.50), (-5.35, 0.19, 5.35), pot_white, bevel=0.018)
+    for k in range(10):
+        ang = (k / 10.0) * math.pi * 2
         tilt = 0.28 + (k % 3) * 0.12
         add_box(
             f"AgaveBlade_{k}",
-            (0.035, 0.34, 0.07),
-            (-2.68 + math.cos(ang) * 0.06, 0.45, 2.62 + math.sin(ang) * 0.06),
+            (0.04, 0.42, 0.08),
+            (-5.35 + math.cos(ang) * 0.07, 0.50, 5.35 + math.sin(ang) * 0.07),
             leaf_mat,
             bevel=0.005,
             rot_yup=(math.sin(ang) * tilt, ang, math.cos(ang) * tilt),
         )
 
-    # 6. Concrete Planter Box next to Stairs + Leafy Plant
-    add_box("PlanterBox", (0.48, 0.36, 0.88), (-2.72, 0.18, -1.18), concrete_wall, bevel=0.014)
-    add_box("PlanterSoil", (0.40, 0.04, 0.80), (-2.72, 0.35, -1.18), soil_mat, bevel=0.004)
-    for b in range(14):
-        bx = -2.72 + math.sin(b * 2.1) * 0.12
-        bz = -1.18 + math.cos(b * 1.7) * 0.26
-        by = 0.50 + (b % 3) * 0.08
-        add_sphere(f"BushLeaf_{b}", 0.10, (bx, by, bz), leaf_mat, scale_yup=(1.2, 0.7, 0.9), segments=10, rings=8)
+    # Planter box in SW corner near divider (-5.35, +0.92)
+    add_box("PlanterBoxBots", (0.52, 0.38, 0.92), (-5.45, 0.19, 0.92), concrete_wall, bevel=0.014)
+    add_box("PlanterSoilBots", (0.44, 0.04, 0.84), (-5.45, 0.37, 0.92), soil_mat, bevel=0.004)
+    for b in range(12):
+        bx = -5.45 + math.sin(b * 2.1) * 0.13
+        bz = 0.92 + math.cos(b * 1.7) * 0.28
+        by = 0.52 + (b % 3) * 0.08
+        add_sphere(f"BushLeafBots_{b}", 0.10, (bx, by, bz), leaf_mat, scale_yup=(1.2, 0.7, 0.9), segments=10, rings=8)
 
-    # 7. Brushed Steel Glass Door Partition (angled slightly open near back-left corner)
-    add_box("DoorFramePostL", (0.045, 2.18, 0.045), (-2.94, 1.09, -1.82), dark_steel, bevel=0.005)
-    add_box("DoorFramePostR", (0.045, 2.18, 0.045), (-2.34, 1.09, -2.42), dark_steel, bevel=0.005)
-    add_box("DoorFrameTop", (0.92, 0.045, 0.045), (-2.64, 2.18, -2.12), dark_steel, bevel=0.005, rot_yup=(0, math.pi / 4, 0))
-    add_box("GlassDoorPane", (0.86, 2.12, 0.02), (-2.64, 1.08, -2.12), glass_mat, bevel=0.003, rot_yup=(0, math.pi / 4, 0))
+    # 7. DEPT 4 (SE: REVENUE & INFRA OPS) - Dual server rack cluster + Freestanding glass Ops dashboard stand + Planter
+    rack_x, rack_z = 0.92, 1.05
+    add_box("ServerCabinet", (1.02, 2.02, 0.74), (rack_x, 1.01, rack_z), dark_steel, bevel=0.015)
+    for col_dx in (-0.25, 0.25):
+        for u in range(7):
+            uy = 0.28 + u * 0.24
+            add_box(f"ServerBlade_{col_dx}_{u}", (0.42, 0.15, 0.04), (rack_x + col_dx, uy, rack_z + 0.36), steel_mat, bevel=0.004)
+            led_mat = amber_led if (u + (1 if col_dx > 0 else 0)) % 2 == 0 else green_led
+            add_box(f"ServerLED_{col_dx}_{u}", (0.11, 0.025, 0.02), (rack_x + col_dx - 0.10, uy, rack_z + 0.385), led_mat, bevel=0.002)
 
-    # 8. Detailed Server Rack in Back-Left Corner
-    rack_x, rack_z = -2.02, -2.62
-    add_box("ServerCabinet", (0.76, 1.98, 0.66), (rack_x, 0.99, rack_z), dark_steel, bevel=0.015)
-    for u in range(7):
-        uy = 0.28 + u * 0.23
-        add_box(f"ServerBlade_{u}", (0.64, 0.15, 0.04), (rack_x, uy, rack_z + 0.32), steel_mat, bevel=0.004)
-        led_mat = amber_led if u % 2 == 0 else green_led
-        add_box(f"ServerLED_{u}", (0.14, 0.025, 0.02), (rack_x - 0.18, uy, rack_z + 0.345), led_mat, bevel=0.002)
+    # Freestanding Steel & Glass Ops Dashboard Frame behind east partition (x=+4.65, z=+0.26, leaves Portal_East clear!)
+    add_box("OpsBoardFootL", (0.10, 0.76, 0.28), (3.70, 0.38, 0.26), dark_steel, bevel=0.008)
+    add_box("OpsBoardFootR", (0.10, 0.76, 0.28), (5.60, 0.38, 0.26), dark_steel, bevel=0.008)
+    add_box("OpsBoardBacking", (2.18, 1.32, 0.08), (4.65, 1.48, 0.24), dark_steel, bevel=0.012)
+    add_box("OpsBoardGlow", (2.08, 1.22, 0.02), (4.65, 1.48, 0.28), niche_glow, bevel=0.004)
 
-    # 9. Two Offset Brushed-Steel Desks
+    # Front-Right Minimalist Planter (+5.40, +5.40)
+    add_box("OpsPlanter", (0.54, 0.42, 0.54), (5.40, 0.21, 5.40), pot_white, bevel=0.018)
+    for b in range(10):
+        ang = (b / 10.0) * math.pi * 2
+        add_sphere(
+            f"OpsLeaf_{b}",
+            0.12,
+            (5.40 + math.cos(ang) * 0.12, 0.56 + (b % 3) * 0.08, 5.40 + math.sin(ang) * 0.12),
+            leaf_mat,
+            scale_yup=(1.0, 0.75, 1.0),
+            segments=10,
+            rings=8,
+        )
+
+    # 8. Four Department Workstations (matching OBSTACLES 1:1)
     def build_desk(prefix, cx, cz, rot_y, with_stool=True, dual_monitor=False):
         root = bpy.data.objects.new(prefix, None)
         bpy.context.scene.collection.objects.link(root)
         root.location = b_pos(cx, 0.0, cz)
         root.rotation_euler = Euler((0.0, 0.0, rot_y), "XYZ")
 
-        add_box(f"{prefix}_Top", (1.58, 0.045, 0.78), (0, 0.72, 0), desk_top, bevel=0.008, parent=root)
-        for lx in (-0.72, 0.72):
+        add_box(f"{prefix}_Top", (1.72, 0.045, 0.78), (0, 0.72, 0), desk_top, bevel=0.008, parent=root)
+        for lx in (-0.78, 0.78):
             add_box(f"{prefix}_LegV1_{lx}", (0.04, 0.70, 0.04), (lx, 0.35, -0.32), steel_mat, bevel=0.004, parent=root)
             add_box(f"{prefix}_LegV2_{lx}", (0.04, 0.70, 0.04), (lx, 0.35, 0.32), steel_mat, bevel=0.004, parent=root)
             add_box(f"{prefix}_Foot_{lx}", (0.04, 0.035, 0.68), (lx, 0.018, 0.0), steel_mat, bevel=0.004, parent=root)
@@ -243,16 +331,16 @@ def build_office_room():
             offset_z = 0.018 if abs(my_rot) < 0.5 else -0.018
             add_box(f"{prefix}_MonScreen_{mx}", (0.66, 0.38, 0.01), (mx, 1.04, mz + offset_z), screen_glow, bevel=0.002, rot_yup=(0, my_rot, 0), parent=root)
 
-        add_monitor(-0.08, -0.14, 0.0)
+        add_monitor(-0.18, -0.14, 0.0)
         if dual_monitor:
-            add_monitor(0.18, 0.16, math.pi)
+            add_monitor(0.36, -0.14, 0.0)
 
         add_box(f"{prefix}_Kbd", (0.34, 0.012, 0.11), (-0.08, 0.75, 0.16), silver_alu, bevel=0.003, parent=root)
         add_box(f"{prefix}_Mouse", (0.055, 0.016, 0.09), (0.18, 0.75, 0.16), silver_alu, bevel=0.006, parent=root)
 
-        add_cyl(f"{prefix}_LampBase", 0.07, 0.02, (0.56, 0.75, -0.16), dark_steel, parent=root)
-        add_cyl(f"{prefix}_LampArm1", 0.012, 0.38, (0.56, 0.94, -0.18), steel_mat, rot_yup=(0.25, 0, 0), parent=root)
-        add_cyl(f"{prefix}_LampHead", 0.055, 0.10, (0.52, 1.12, -0.05), silver_alu, rot_yup=(1.1, 0, 0.3), parent=root)
+        add_cyl(f"{prefix}_LampBase", 0.07, 0.02, (0.64, 0.75, -0.16), dark_steel, parent=root)
+        add_cyl(f"{prefix}_LampArm1", 0.012, 0.38, (0.64, 0.94, -0.18), steel_mat, rot_yup=(0.25, 0, 0), parent=root)
+        add_cyl(f"{prefix}_LampHead", 0.055, 0.10, (0.60, 1.12, -0.05), silver_alu, rot_yup=(1.1, 0, 0.3), parent=root)
 
         if with_stool:
             sx, sz = -0.10, 0.62
@@ -262,8 +350,10 @@ def build_office_room():
                 a = s_ang * math.pi / 2 + math.pi / 4
                 add_box(f"{prefix}_StoolLeg_{s_ang}", (0.28, 0.025, 0.03), (sx + math.cos(a) * 0.10, 0.03, sz + math.sin(a) * 0.10), steel_mat, rot_yup=(0, -a, 0), bevel=0.004, parent=root)
 
-    build_desk("Desk1", -0.82, 0.78, 0.0, with_stool=True, dual_monitor=False)
-    build_desk("Desk2", -0.25, -0.58, 0.0, with_stool=True, dual_monitor=True)
+    build_desk("Desk_RnD", -2.65, -2.65, 0.0, with_stool=True, dual_monitor=True)
+    build_desk("Desk_Content", 2.95, -2.45, 0.0, with_stool=True, dual_monitor=True)
+    build_desk("Desk_Bots", -2.85, 2.75, 0.0, with_stool=True, dual_monitor=True)
+    build_desk("Desk_Ops", 2.95, 3.15, 0.0, with_stool=True, dual_monitor=True)
 
     out_path = os.path.join(OUT_DIR, "swiss_office_room.glb")
     bpy.ops.export_scene.gltf(filepath=out_path, export_format="GLB", export_apply=True, export_materials="EXPORT")
@@ -357,7 +447,11 @@ def build_agent_model(filename, shirt_rgb, hair_rgb, skin_rgb, is_female=False, 
 
 if __name__ == "__main__":
     build_office_room()
-    build_agent_model("agent_analyst.glb", shirt_rgb=(0.91, 0.90, 0.87), hair_rgb=(0.14, 0.12, 0.10), skin_rgb=(0.86, 0.72, 0.61), is_female=False, seated=True)
+    build_agent_model("agent_analyst.glb", shirt_rgb=(0.91, 0.90, 0.87), hair_rgb=(0.14, 0.12, 0.10), skin_rgb=(0.86, 0.72, 0.61), is_female=False, seated=False)
     build_agent_model("agent_runner.glb", shirt_rgb=(0.88, 0.87, 0.84), hair_rgb=(0.12, 0.11, 0.10), skin_rgb=(0.76, 0.60, 0.49), is_female=False, seated=False, has_tablet=True)
     build_agent_model("agent_architect.glb", shirt_rgb=(0.93, 0.92, 0.89), hair_rgb=(0.10, 0.09, 0.09), skin_rgb=(0.85, 0.71, 0.60), is_female=True, seated=False)
     build_agent_model("agent_synth.glb", shirt_rgb=(0.83, 0.82, 0.79), hair_rgb=(0.16, 0.14, 0.12), skin_rgb=(0.82, 0.68, 0.57), is_female=False, seated=False)
+    build_agent_model("agent_release.glb", shirt_rgb=(0.24, 0.25, 0.27), hair_rgb=(0.22, 0.16, 0.11), skin_rgb=(0.88, 0.74, 0.63), is_female=False, seated=False)
+    build_agent_model("agent_bots.glb", shirt_rgb=(0.92, 0.86, 0.72), hair_rgb=(0.11, 0.10, 0.10), skin_rgb=(0.84, 0.70, 0.59), is_female=True, seated=False, has_tablet=True)
+    build_agent_model("agent_media.glb", shirt_rgb=(0.78, 0.82, 0.85), hair_rgb=(0.18, 0.13, 0.10), skin_rgb=(0.86, 0.72, 0.61), is_female=True, seated=False)
+    build_agent_model("agent_infra.glb", shirt_rgb=(0.30, 0.32, 0.34), hair_rgb=(0.10, 0.10, 0.10), skin_rgb=(0.79, 0.64, 0.52), is_female=False, seated=False, has_tablet=True)

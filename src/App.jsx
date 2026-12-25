@@ -1,9 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import ProjectInspector from './components/ProjectInspector';
 import SwissLabScene from './components/SwissLabScene';
-import { loadOfficeConfig, loadProjectsFeed, summarizeProjects } from './lib/dataProvider';
+import {
+  buildDemoOfficeFeed,
+  getSavedOwnerToken,
+  loadOfficeConfig,
+  loadProjectsFeed,
+  ownerLogin,
+  saveOwnerToken,
+  triggerOwnerCollectors,
+} from './lib/dataProvider';
 import {
   DEMO_SCENARIOS,
+  DEPARTMENTS,
   applyScenarioStep,
   assignAgentStation,
   createInitialAgents,
@@ -20,39 +29,31 @@ function mapRunnerToAgent(runner) {
   if (!run) {
     return {
       agentId: 'agent_02',
-      station: 'server_rack',
+      station: 'server_cluster',
       statusText: 'RUNNER / ONLINE',
-      task: 'Local runner heartbeat active',
+      task: 'Local Mac runner heartbeat active',
     };
   }
   const key = String(run.stepKey || run.kind || '').toLowerCase();
-  if (key.includes('publish') || key.includes('tg') || key.includes('telegram') || key.includes('caption')) {
+  if (key.includes('publish') || key.includes('tg') || key.includes('caption')) {
     return {
       agentId: 'agent_04',
-      station: 'showcase_right',
+      station: 'board_content',
       statusText: `PIPELINE / ${String(run.status || 'RUN').toUpperCase()}`,
-      task: run.stepTitle || `Syncing ${run.kind} release`,
+      task: run.stepTitle || `Publishing ${run.kind} draft`,
     };
   }
-  if (key.includes('draft') || key.includes('script') || key.includes('article') || key.includes('code')) {
+  if (key.includes('draft') || key.includes('script') || key.includes('code')) {
     return {
       agentId: 'agent_03',
-      station: 'desk_2',
-      statusText: `STEP ${run.currentStep || 1} / DRAFT`,
-      task: run.stepTitle || `Preparing ${run.kind} brief`,
-    };
-  }
-  if (key.includes('radar') || key.includes('topic') || key.includes('research')) {
-    return {
-      agentId: 'agent_01',
-      station: 'desk_1',
-      statusText: 'STATION 01 / RADAR',
-      task: run.stepTitle || 'Scanning signals & metrics',
+      station: 'desk_rnd_1',
+      statusText: `STEP ${run.currentStep || 1} / R&D`,
+      task: run.stepTitle || `Building ${run.kind} artifact`,
     };
   }
   return {
     agentId: 'agent_02',
-    station: 'server_rack',
+    station: 'server_cluster',
     statusText: `RUNNER / ${String(run.status || 'ACTIVE').toUpperCase()}`,
     task: run.stepTitle || `Executing ${run.kind || 'pipeline'} step`,
   };
@@ -61,19 +62,26 @@ function mapRunnerToAgent(runner) {
 export default function App({ onBack } = {}) {
   const [config, setConfig] = useState(null);
   const [theme, setTheme] = useState('light');
-  const [dataMode, setDataMode] = useState('hybrid');
-  const [feed, setFeed] = useState({ projects: [], totalStars: 2410, totalDownloads: 18400, activeCount: 4, source: 'demo' });
+  const [activeDepartment, setActiveDepartment] = useState('all');
+  const [ownerToken, setOwnerToken] = useState(() => getSavedOwnerToken());
+  const [ownerModalOpen, setOwnerModalOpen] = useState(false);
+  const [ownerPassword, setOwnerPassword] = useState('');
+  const [ownerError, setOwnerError] = useState('');
+  const [ownerLoading, setOwnerLoading] = useState(false);
+  const [syncingCollectors, setSyncingCollectors] = useState(false);
+
+  const [feed, setFeed] = useState(() => buildDemoOfficeFeed({}));
   const [agents, setAgents] = useState([]);
-  const [selectedAgentId, setSelectedAgentId] = useState('agent_01');
+  const [selectedAgentId, setSelectedAgentId] = useState('agent_03');
   const [selectedProjectSlug, setSelectedProjectSlug] = useState(null);
   const [cameraCommand, setCameraCommand] = useState(null);
   const [showLabels, setShowLabels] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [lastSyncSec, setLastSyncSec] = useState(12);
+  const [lastSyncSec, setLastSyncSec] = useState(0);
   const [scenarioState, setScenarioState] = useState({ running: false, activeId: null });
   const [logs, setLogs] = useState([
-    { ts: nowTimeLabel(), msg: 'Blender GLB Swiss Lab diorama ready' },
+    { ts: nowTimeLabel(), msg: '4-department Swiss Lab campus ready (Public Mock Mode)' },
   ]);
 
   const scenarioTimersRef = useRef([]);
@@ -86,23 +94,33 @@ export default function App({ onBack } = {}) {
         if (!alive) return;
         setConfig(cfg);
         setTheme(cfg?.brand?.defaultTheme === 'dark' ? 'dark' : 'light');
-        setDataMode(cfg?.dataSource?.mode || 'hybrid');
         setAgents(createInitialAgents(cfg?.agents || []));
-        if (cfg?.demoProjects?.length) {
-          setFeed({ source: 'demo', ...summarizeProjects(cfg.demoProjects) });
-          setSelectedProjectSlug(cfg.demoProjects[0].slug);
+        const demoFeed = buildDemoOfficeFeed(cfg);
+        setFeed(demoFeed);
+        if (demoFeed.projects[0]?.slug) setSelectedProjectSlug(demoFeed.projects[0].slug);
+
+        const savedToken = getSavedOwnerToken();
+        if (savedToken) {
+          return loadProjectsFeed(cfg, { modeOverride: 'owner', ownerToken: savedToken }).catch(
+            () => {
+              saveOwnerToken('');
+              setOwnerToken('');
+              return demoFeed;
+            }
+          );
         }
-        return loadProjectsFeed(cfg);
+        return demoFeed;
       })
       .then((loadedFeed) => {
         if (!alive || !loadedFeed) return;
         setFeed(loadedFeed);
         setLastSyncSec(0);
-        if (loadedFeed.projects[0]?.slug) setSelectedProjectSlug(loadedFeed.projects[0].slug);
-        setLogs((prev) => [
-          { ts: nowTimeLabel(), msg: `Synced ${loadedFeed.projects.length} projects (${loadedFeed.source})` },
-          ...prev,
-        ]);
+        if (!loadedFeed.isMock) {
+          setLogs((prev) => [
+            { ts: nowTimeLabel(), msg: 'Authenticated Owner session restored (D1 Real Telemetry)' },
+            ...prev,
+          ]);
+        }
       })
       .catch((err) => {
         if (!alive) return;
@@ -125,34 +143,31 @@ export default function App({ onBack } = {}) {
     return () => clearInterval(syncTimer);
   }, []);
 
+  // Poll live telemetry ONLY when an authenticated owner session is active
   useEffect(() => {
-    if (!config || dataMode === 'demo') return undefined;
+    if (!config || !ownerToken) return undefined;
     const intervalMs = Number(config?.dataSource?.refreshIntervalMs) || 60000;
     const timer = setInterval(async () => {
       try {
-        const refreshed = await loadProjectsFeed(config, { modeOverride: dataMode });
+        const refreshed = await loadProjectsFeed(config, {
+          modeOverride: 'owner',
+          ownerToken,
+        });
         setFeed(refreshed);
         setLastSyncSec(0);
-        const mapped = mapRunnerToAgent(refreshed.runner);
-        if (mapped && !scenarioRunningRef.current) {
-          setAgents((prev) =>
-            prev.map((a) =>
-              a.id === mapped.agentId
-                ? {
-                    ...assignAgentStation(a, mapped.station, prev),
-                    statusText: mapped.statusText,
-                    task: mapped.task,
-                  }
-                : a
-            )
-          );
+      } catch (err) {
+        if (err?.code === 'UNAUTHORIZED') {
+          setOwnerToken('');
+          setFeed(buildDemoOfficeFeed(config));
+          setLogs((prev) => [
+            { ts: nowTimeLabel(), msg: 'Owner session expired; reverted to Public Mock Mode' },
+            ...prev,
+          ]);
         }
-      } catch {
-        // Keep current snapshot silently
       }
     }, intervalMs);
     return () => clearInterval(timer);
-  }, [config, dataMode]);
+  }, [config, ownerToken]);
 
   useEffect(() => {
     const mapped = mapRunnerToAgent(feed.runner);
@@ -186,16 +201,75 @@ export default function App({ onBack } = {}) {
     return () => clearInterval(timer);
   }, []);
 
-  const handleChangeMode = async (nextMode) => {
-    setDataMode(nextMode);
-    if (!config) return;
-    const nextFeed = await loadProjectsFeed(config, { modeOverride: nextMode });
-    setFeed(nextFeed);
+  const handleSelectDepartment = (deptId) => {
+    setActiveDepartment(deptId);
+    if (deptId !== 'all') {
+      const deptAgent = agents.find((a) => a.department === deptId);
+      if (deptAgent) setSelectedAgentId(deptAgent.id);
+    }
+  };
+
+  const handleOwnerLoginSubmit = async (e) => {
+    e.preventDefault();
+    if (!config?.dataSource?.synapseApiUrl) return;
+    setOwnerLoading(true);
+    setOwnerError('');
+    try {
+      const token = await ownerLogin(config.dataSource.synapseApiUrl, ownerPassword);
+      const liveFeed = await loadProjectsFeed(config, {
+        modeOverride: 'owner',
+        ownerToken: token,
+      });
+      setOwnerToken(token);
+      setFeed(liveFeed);
+      setOwnerPassword('');
+      setOwnerModalOpen(false);
+      setLastSyncSec(0);
+      setLogs((prev) => [
+        { ts: nowTimeLabel(), msg: 'Owner unlocked real telemetry across all 4 departments' },
+        ...prev.slice(0, 24),
+      ]);
+    } catch (err) {
+      setOwnerError(err.message || 'Authentication failed');
+    } finally {
+      setOwnerLoading(false);
+    }
+  };
+
+  const handleLockOwner = () => {
+    saveOwnerToken('');
+    setOwnerToken('');
+    if (config) setFeed(buildDemoOfficeFeed(config));
     setLastSyncSec(0);
     setLogs((prev) => [
-      { ts: nowTimeLabel(), msg: `Feed switched -> ${nextFeed.source}` },
+      { ts: nowTimeLabel(), msg: 'Locked real telemetry; reverted to Public Mock Mode' },
       ...prev.slice(0, 24),
     ]);
+  };
+
+  const handleSyncCollectors = async () => {
+    if (!config?.dataSource?.synapseApiUrl || !ownerToken) return;
+    setSyncingCollectors(true);
+    try {
+      await triggerOwnerCollectors(config.dataSource.synapseApiUrl, ownerToken);
+      const liveFeed = await loadProjectsFeed(config, {
+        modeOverride: 'owner',
+        ownerToken,
+      });
+      setFeed(liveFeed);
+      setLastSyncSec(0);
+      setLogs((prev) => [
+        { ts: nowTimeLabel(), msg: 'Synced live collectors -> updated 3D wall boards' },
+        ...prev.slice(0, 24),
+      ]);
+    } catch (err) {
+      setLogs((prev) => [
+        { ts: nowTimeLabel(), msg: `Collector sync error: ${err.message}` },
+        ...prev.slice(0, 24),
+      ]);
+    } finally {
+      setSyncingCollectors(false);
+    }
   };
 
   const handleAssignStation = (agentId, stationId) => {
@@ -243,7 +317,7 @@ export default function App({ onBack } = {}) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'swiss-lab-office-snapshot.json';
+    a.download = `swiss-lab-${feed.isMock ? 'mock' : 'owner'}-snapshot.json`;
     a.click();
     URL.revokeObjectURL(url);
     setLogs((prev) => [{ ts: nowTimeLabel(), msg: 'Exported office JSON snapshot' }, ...prev.slice(0, 24)]);
@@ -253,10 +327,11 @@ export default function App({ onBack } = {}) {
     scenarioTimersRef.current.forEach(clearTimeout);
     scenarioRunningRef.current = false;
     setScenarioState({ running: false, activeId: null });
+    setActiveDepartment('all');
     if (config?.agents) setAgents(createInitialAgents(config.agents));
     setCameraCommand({ type: 'reset', ts: Date.now() });
     setLastSyncSec(0);
-    setLogs((prev) => [{ ts: nowTimeLabel(), msg: 'Rebooted Swiss Lab instance' }, ...prev.slice(0, 24)]);
+    setLogs((prev) => [{ ts: nowTimeLabel(), msg: 'Rebooted Swiss Lab campus' }, ...prev.slice(0, 24)]);
   };
 
   return (
@@ -275,23 +350,33 @@ export default function App({ onBack } = {}) {
           <span className="brand-sub">{config?.brand?.subtitle || 'office'}</span>
         </div>
 
+        <nav className="dept-nav-bar" aria-label="Office departments">
+          {Object.values(DEPARTMENTS).map((dept) => (
+            <button
+              key={dept.id}
+              type="button"
+              className={`dept-nav-btn ${activeDepartment === dept.id ? 'is-active' : ''}`}
+              onClick={() => handleSelectDepartment(dept.id)}
+            >
+              {dept.label}
+            </button>
+          ))}
+        </nav>
+
         <div className="top-actions">
           {searchOpen && (
             <input
               type="search"
               className="top-search-input"
-              placeholder="Filter projects..."
+              placeholder="Filter dept items..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
           )}
           <span className="status-pill">
-            <span className="dot-amber" /> {agents.length} ACTIVE
+            <span className={`dot-amber ${feed.isMock ? '' : 'is-green'}`} />
+            {feed.isMock ? 'DEMO MOCK' : 'OWNER LIVE'} · {agents.length}
           </span>
-          <span className="top-divider" />
-          <span className="top-meta">VIEW: <strong>3D</strong></span>
-          <span className="top-divider" />
-          <span className="top-meta">{config?.brand?.version || 'v2.1.0'}</span>
           <span className="top-divider" />
           <button
             type="button"
@@ -319,14 +404,16 @@ export default function App({ onBack } = {}) {
         <section className="stage-panel" aria-label="3D Micro-Office Viewport">
           <div className="ruler-frame">
             <div className="stage-toolbar-top">
-              <span className="stage-pill">ORBITAL VIEW / ISOMETRIC</span>
+              <span className="stage-pill">
+                {DEPARTMENTS[activeDepartment]?.code || 'CAMPUS // 2×2'}
+              </span>
               <div className="stage-right-tools">
                 <button
                   type="button"
                   className={`stage-pill stage-pill-btn ${showLabels ? 'is-active' : ''}`}
                   onClick={() => setShowLabels((v) => !v)}
                 >
-                  {showLabels ? 'LABELS: ON' : '3D WEBGL ENGINE'}
+                  {showLabels ? 'LABELS: ON' : 'LABELS: OFF'}
                 </button>
                 <div className="cam-group" role="group" aria-label="Camera controls">
                   <button
@@ -361,11 +448,13 @@ export default function App({ onBack } = {}) {
               theme={theme}
               agents={agents}
               feed={feed}
+              activeDepartment={activeDepartment}
               selectedAgentId={selectedAgentId}
               selectedProjectSlug={selectedProjectSlug}
               showLabels={showLabels}
               onSelectAgent={setSelectedAgentId}
               onSelectProject={setSelectedProjectSlug}
+              onSelectDepartment={handleSelectDepartment}
               cameraCommand={cameraCommand}
             />
           </div>
@@ -375,22 +464,69 @@ export default function App({ onBack } = {}) {
           brand={config?.brand}
           feed={feed}
           agents={agents}
+          activeDepartment={activeDepartment}
           selectedAgentId={selectedAgentId}
           selectedProjectSlug={selectedProjectSlug}
-          dataMode={dataMode}
+          ownerState={{ isOwner: Boolean(ownerToken), syncing: syncingCollectors }}
           scenarioState={scenarioState}
           logs={logs}
           lastSyncSec={lastSyncSec}
           searchQuery={searchQuery}
+          onSelectDepartment={handleSelectDepartment}
           onSelectAgent={setSelectedAgentId}
           onSelectProject={setSelectedProjectSlug}
           onAssignStation={handleAssignStation}
           onRunScenario={handleRunScenario}
-          onChangeMode={handleChangeMode}
+          onOpenOwnerModal={() => {
+            setOwnerError('');
+            setOwnerModalOpen(true);
+          }}
+          onLockOwner={handleLockOwner}
+          onSyncCollectors={handleSyncCollectors}
           onExportData={handleExportData}
           onRebootInstance={handleRebootInstance}
         />
       </main>
+
+      {ownerModalOpen && (
+        <div className="owner-modal-backdrop" role="dialog" aria-modal="true" aria-label="Owner Login">
+          <form className="owner-modal-card" onSubmit={handleOwnerLoginSubmit}>
+            <div className="owner-modal-head">
+              <h3>OWNER TELEMETRY ACCESS</h3>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label="Close"
+                onClick={() => setOwnerModalOpen(false)}
+              >
+                ✕
+              </button>
+            </div>
+            <p className="owner-modal-desc">
+              Public visitors always see simulated mock data. Sign in with your{' '}
+              <code>synapse-dashboard</code> password to unlock real metrics across all 4 departments.
+            </p>
+            <input
+              type="password"
+              className="owner-password-input"
+              placeholder="Dashboard password"
+              value={ownerPassword}
+              onChange={(e) => setOwnerPassword(e.target.value)}
+              autoFocus
+              required
+            />
+            {ownerError && <div className="owner-error">{ownerError}</div>}
+            <div className="owner-modal-actions">
+              <button type="button" className="swiss-btn" onClick={() => setOwnerModalOpen(false)}>
+                CANCEL
+              </button>
+              <button type="submit" className="telegram-cta" disabled={ownerLoading}>
+                {ownerLoading ? 'VERIFYING...' : 'UNLOCK REAL DATA'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

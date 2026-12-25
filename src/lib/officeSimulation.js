@@ -1,352 +1,446 @@
 export const AGENT_RADIUS = 0.21;
-export const AGENT_PERSONAL_SPACE = 0.46;
+export const AGENT_PERSONAL_SPACE = 0.48;
+export const AGENT_SPEED = 1.65;
+export const GRID_STEP = 0.24;
 
 export const FLOOR_BOUNDS = {
-  xMin: -2.75,
-  xMax: 2.75,
-  zMin: -2.75,
-  zMax: 2.75,
+  minX: -5.75,
+  maxX: 5.75,
+  minZ: -5.75,
+  maxZ: 5.75,
 };
 
-// Physical furniture & architecture footprints matching scripts/generate_models.py
+// 1:1 synchronized with scripts/generate_models.py 4-department Swiss Lab campus
 export const OBSTACLES = [
-  { id: 'desk_1', label: 'Desk 1', xMin: -1.61, xMax: -0.03, zMin: 0.39, zMax: 1.17 },
-  { id: 'desk_2', label: 'Desk 2', xMin: -1.04, xMax: 0.54, zMin: -0.97, zMax: -0.19 },
-  { id: 'desk_2_stool', label: 'Desk 2 Stool', xMin: -0.56, xMax: -0.14, zMin: -0.17, zMax: 0.25 },
-  { id: 'server_cabinet', label: 'Server Rack', xMin: -2.40, xMax: -1.64, zMin: -2.95, zMax: -2.29 },
-  { id: 'left_zone', label: 'Stairs & Planters', xMin: -3.05, xMax: -2.28, zMin: -2.48, zMax: 1.93 },
-  { id: 'front_pot', label: 'Front Planter', xMin: -2.95, xMax: -2.42, zMin: 2.38, zMax: 2.86 },
+  // Vertical central divider (x = 0) with Portal_North (-3.65..-1.85) & Portal_South (+1.55..+3.35)
+  { id: 'wall_ns_north', minX: -0.11, maxX: 0.11, minZ: -5.98, maxZ: -3.65 },
+  { id: 'wall_ns_mid', minX: -0.11, maxX: 0.11, minZ: -1.85, maxZ: 1.55 },
+  { id: 'wall_ns_south', minX: -0.11, maxX: 0.11, minZ: 3.35, maxZ: 5.98 },
+
+  // Horizontal central divider (z = 0) with Portal_West (-3.75..-1.95) & Portal_East (+1.75..+3.55)
+  { id: 'wall_we_west', minX: -5.98, maxX: -3.75, minZ: -0.11, maxZ: 0.11 },
+  { id: 'wall_we_mid', minX: -1.95, maxX: 1.75, minZ: -0.11, maxZ: 0.11 },
+  { id: 'wall_we_east', minX: 3.55, maxX: 5.98, minZ: -0.11, maxZ: 0.11 },
+
+  // Dept 1 (NW): R&D / OSS
+  { id: 'desk_rnd', minX: -3.53, maxX: -1.77, minZ: -3.05, maxZ: -2.25 },
+  { id: 'desk_rnd_stool', minX: -2.99, maxX: -2.51, minZ: -2.27, maxZ: -1.79 },
+  { id: 'proto_bench', minX: -5.34, maxX: -4.36, minZ: -4.94, maxZ: -3.76 },
+  { id: 'stairs_rnd', minX: -5.98, maxX: -5.18, minZ: -3.45, maxZ: -0.56 },
+
+  // Dept 2 (NE): Content & Media Lab
+  { id: 'desk_content', minX: 2.07, maxX: 3.83, minZ: -2.85, maxZ: -2.05 },
+  { id: 'desk_content_stool', minX: 2.61, maxX: 3.09, minZ: -2.07, maxZ: -1.59 },
+  { id: 'softbox_stand', minX: 4.72, maxX: 5.58, minZ: -5.08, maxZ: -4.22 },
+  { id: 'coffee_bar', minX: 0.42, maxX: 1.14, minZ: -1.70, maxZ: -0.60 },
+
+  // Dept 3 (SW): Telegram Bots Fleet
+  { id: 'desk_bots', minX: -3.73, maxX: -1.97, minZ: 2.35, maxZ: 3.15 },
+  { id: 'desk_bots_stool', minX: -3.19, maxX: -2.71, minZ: 3.13, maxZ: 3.61 },
+  { id: 'planter_bots_mid', minX: -5.78, maxX: -5.12, minZ: 0.42, maxZ: 1.42 },
+  { id: 'front_pot_bots', minX: -5.66, maxX: -5.04, minZ: 5.04, maxZ: 5.66 },
+
+  // Dept 4 (SE): Revenue & Infra Ops
+  { id: 'desk_ops', minX: 2.07, maxX: 3.83, minZ: 2.75, maxZ: 3.55 },
+  { id: 'desk_ops_stool', minX: 2.61, maxX: 3.09, minZ: 3.53, maxZ: 4.01 },
+  { id: 'server_cluster', minX: 0.39, maxX: 1.45, minZ: 0.66, maxZ: 1.44 },
+  { id: 'ops_board_stand', minX: 3.55, maxX: 5.76, minZ: 0.08, maxZ: 0.48 },
+  { id: 'planter_ops', minX: 5.08, maxX: 5.72, minZ: 5.08, maxZ: 5.72 },
 ];
 
+export const DEPARTMENTS = {
+  all: {
+    id: 'all',
+    code: 'CAMPUS // 2×2',
+    label: 'All Wings',
+    cameraTarget: [0, 0.72, 0],
+    cameraPos: [16.5, 13.0, 16.5],
+    frustum: 8.6,
+  },
+  rnd: {
+    id: 'rnd',
+    code: '01 // R&D & OSS',
+    label: 'R&D / OSS',
+    cameraTarget: [-2.85, 0.85, -2.95],
+    cameraPos: [5.5, 7.6, 5.5],
+    frustum: 4.4,
+  },
+  content: {
+    id: 'content',
+    code: '02 // CONTENT LAB',
+    label: 'Content',
+    cameraTarget: [2.95, 0.85, -2.95],
+    cameraPos: [10.8, 7.6, 5.2],
+    frustum: 4.4,
+  },
+  bots: {
+    id: 'bots',
+    code: '03 // BOTS FLEET',
+    label: 'TG Bots',
+    cameraTarget: [-2.95, 0.85, 2.85],
+    cameraPos: [5.4, 7.6, 11.0],
+    frustum: 4.4,
+  },
+  ops: {
+    id: 'ops',
+    code: '04 // REVENUE & OPS',
+    label: 'Ops & Rev',
+    cameraTarget: [2.95, 0.85, 2.85],
+    cameraPos: [11.2, 7.6, 11.2],
+    frustum: 4.4,
+  },
+};
+
 export const STATIONS = {
-  desk_1: { id: 'desk_1', label: 'STATION 01', x: -0.92, z: 1.40, facing: Math.PI },
-  desk_2: { id: 'desk_2', label: 'STATION 02', x: 0.14, z: 0.06, facing: Math.PI },
-  server_rack: { id: 'server_rack', label: 'SERVER NODE', x: -1.85, z: -1.95, facing: Math.PI },
-  showcase_left: { id: 'showcase_left', label: 'SHOWCASE L', x: 0.38, z: -2.18, facing: Math.PI * 0.92 },
-  showcase_right: { id: 'showcase_right', label: 'SHOWCASE R', x: 1.08, z: -2.10, facing: Math.PI * 1.08 },
-  floor_walk: { id: 'floor_walk', label: 'MOBILE / FLOOR', x: 0.65, z: 1.55, facing: Math.PI * 0.18 },
-  coffee_corner: { id: 'coffee_corner', label: 'STAIRS / PLANTER', x: -1.95, z: 1.95, facing: -Math.PI * 0.25 },
-  center_hub: { id: 'center_hub', label: 'FLOOR HUB', x: 1.15, z: 0.75, facing: -Math.PI * 0.35 },
+  desk_rnd_1: {
+    id: 'desk_rnd_1',
+    department: 'rnd',
+    label: 'R&D Desk (Dev)',
+    x: -2.65,
+    z: -1.42,
+    facing: Math.PI,
+    state: 'typing',
+    statusText: 'R&D / CODING',
+  },
+  desk_rnd_2: {
+    id: 'desk_rnd_2',
+    department: 'rnd',
+    label: 'R&D Bench (Prototype)',
+    x: -3.92,
+    z: -4.25,
+    facing: -Math.PI / 2,
+    state: 'inspecting',
+    statusText: 'R&D / CAD BENCH',
+  },
+  board_rnd: {
+    id: 'board_rnd',
+    department: 'rnd',
+    label: 'R&D 3D Wall Board',
+    x: -2.90,
+    z: -4.85,
+    facing: Math.PI,
+    state: 'inspecting',
+    statusText: 'R&D / DASHBOARD',
+  },
+  desk_content: {
+    id: 'desk_content',
+    department: 'content',
+    label: 'Studio Edit Desk',
+    x: 2.95,
+    z: -1.24,
+    facing: Math.PI,
+    state: 'typing',
+    statusText: 'CONTENT / EDITING',
+  },
+  board_content: {
+    id: 'board_content',
+    department: 'content',
+    label: 'Content Showcase Wall',
+    x: 2.65,
+    z: -4.85,
+    facing: Math.PI,
+    state: 'inspecting',
+    statusText: 'CONTENT / CHANNELS',
+  },
+  coffee_bar: {
+    id: 'coffee_bar',
+    department: 'content',
+    label: 'Espresso Bar',
+    x: 1.62,
+    z: -1.15,
+    facing: -Math.PI / 2,
+    state: 'collab',
+    statusText: 'COFFEE / BREAK',
+  },
+  desk_bots_1: {
+    id: 'desk_bots_1',
+    department: 'bots',
+    label: 'Bots Fleet Console',
+    x: -2.85,
+    z: 3.92,
+    facing: Math.PI,
+    state: 'typing',
+    statusText: 'BOTS / FUNNEL',
+  },
+  desk_bots_2: {
+    id: 'desk_bots_2',
+    department: 'bots',
+    label: 'Bots QA Desk',
+    x: -2.85,
+    z: 1.72,
+    facing: 0,
+    state: 'typing',
+    statusText: 'BOTS / MODERATION',
+  },
+  board_bots: {
+    id: 'board_bots',
+    department: 'bots',
+    label: 'Bots Wall Monitor',
+    x: -4.82,
+    z: 2.85,
+    facing: -Math.PI / 2,
+    state: 'inspecting',
+    statusText: 'BOTS / METRICS',
+  },
+  desk_ops: {
+    id: 'desk_ops',
+    department: 'ops',
+    label: 'Analytics Desk',
+    x: 2.95,
+    z: 4.35,
+    facing: Math.PI,
+    state: 'typing',
+    statusText: 'OPS / ANALYTICS',
+  },
+  server_cluster: {
+    id: 'server_cluster',
+    department: 'ops',
+    label: 'Core Server Rack',
+    x: 0.92,
+    z: 1.98,
+    facing: Math.PI,
+    state: 'inspecting',
+    statusText: 'OPS / CLUSTER',
+  },
+  board_ops: {
+    id: 'board_ops',
+    department: 'ops',
+    label: 'Revenue & Infra Board',
+    x: 4.65,
+    z: 1.48,
+    facing: Math.PI,
+    state: 'inspecting',
+    statusText: 'OPS / REVENUE',
+  },
+  center_hub: {
+    id: 'center_hub',
+    department: 'ops',
+    label: 'South Crosswalk',
+    x: 1.25,
+    z: 2.45,
+    facing: -Math.PI / 2,
+    state: 'collab',
+    statusText: 'SYNC / HANDOFF',
+  },
 };
 
 export const DEMO_SCENARIOS = [
   {
-    id: 'release-sync',
-    title: 'Sync GitHub Release -> Telegram',
-    durationSec: 12,
+    id: 'cross_dept_release',
+    title: 'Cross-Dept Release Sync',
+    durationSec: 5.0,
     steps: [
       {
         atSec: 0,
-        agentId: 'agent_01',
-        station: 'desk_1',
-        state: 'typing',
-        statusText: 'STATION 01 / TYPING',
-        task: 'Fetching latest GitHub release tags & star deltas',
-        log: 'AGENT_01 // ANALYST started GitHub collector sweep',
-      },
-      {
-        atSec: 2,
-        agentId: 'agent_02',
-        station: 'server_rack',
-        state: 'inspecting',
-        statusText: 'SERVER / AUDITING',
-        task: 'Writing D1 snapshot to synapse-dashboard',
-        log: 'AGENT_02 // RUNNER synced 4 projects to Cloudflare D1',
-      },
-      {
-        atSec: 5,
         agentId: 'agent_03',
-        station: 'showcase_left',
-        state: 'collab',
-        statusText: 'SHOWCASE / COLLAB',
-        task: 'Updating Showcase Wall metrics & release card',
-        log: 'AGENT_03 // ARCHITECT refreshed 3D showcase telemetry',
+        station: 'board_rnd',
+        statusText: 'R&D / TAG RELEASE',
+        task: 'Tagging multi-wing office release in R&D bay',
+        log: 'Kira moved to R&D 3D Wall Board',
       },
       {
-        atSec: 8,
-        agentId: 'agent_04',
-        station: 'showcase_right',
-        state: 'collab',
-        statusText: 'SHOWCASE / COLLAB',
-        task: 'Publishing digest & deep-link to @aidevsecopsbot',
-        log: 'AGENT_04 // SYNTH pushed release card to Telegram gate',
+        atSec: 1.1,
+        agentId: 'agent_02',
+        station: 'board_content',
+        statusText: 'CONTENT / PIPELINE',
+        task: 'Moving via North Portal to schedule Reel draft',
+        log: 'Alex crossed North Portal to Content Studio',
+      },
+      {
+        atSec: 2.2,
+        agentId: 'agent_06',
+        station: 'desk_bots_1',
+        statusText: 'BOTS / DEEP-LINK',
+        task: 'Updating @aidevsecopsbot start links',
+        log: 'Nora audited Telegram funnel deep-links',
+      },
+      {
+        atSec: 3.3,
+        agentId: 'agent_01',
+        station: 'board_ops',
+        statusText: 'OPS / COHORT CHECK',
+        task: 'Tracking conversion spikes on Ops Wall',
+        log: 'Leo checked Revenue & Ops dashboard',
       },
     ],
   },
   {
-    id: 'autonomous-pr',
-    title: 'Autonomous Bugfix & QA Cycle',
-    durationSec: 12,
+    id: 'all_hands_sync',
+    title: 'Inter-Department Huddle',
+    durationSec: 4.0,
     steps: [
       {
         atSec: 0,
-        agentId: 'agent_03',
-        station: 'desk_2',
-        state: 'typing',
-        statusText: 'STATION 02 / PATCHING',
-        task: 'Drafting architecture patch for worker route',
-        log: 'AGENT_03 // ARCHITECT opened patch branch fix/cors-cache',
+        agentId: 'agent_05',
+        station: 'coffee_bar',
+        statusText: 'BRIDGE / SYNC',
+        task: 'Grabbing espresso before deploy window',
+        log: 'Mark heading to Espresso Bar via North Portal',
       },
       {
-        atSec: 3,
-        agentId: 'agent_02',
-        station: 'floor_walk',
-        state: 'walking',
-        statusText: 'MOBILE / TABLET',
-        task: 'Running automated node --test suite',
-        log: 'AGENT_02 // RUNNER passed unit test assertions',
+        atSec: 0.9,
+        agentId: 'agent_08',
+        station: 'server_cluster',
+        statusText: 'OPS / HEALTHCHECK',
+        task: 'Verifying D1 & Worker latency across nodes',
+        log: 'Dan inspected Core Server Cluster',
       },
       {
-        atSec: 6,
-        agentId: 'agent_01',
-        station: 'desk_1',
-        state: 'typing',
-        statusText: 'STATION 01 / TYPING',
-        task: 'Verifying latency & error budget on edge node',
-        log: 'AGENT_01 // ANALYST confirmed 12ms p95 edge latency',
-      },
-      {
-        atSec: 9,
-        agentId: 'agent_04',
+        atSec: 1.8,
+        agentId: 'agent_07',
         station: 'center_hub',
-        state: 'walking',
-        statusText: 'ARCHIVE / LABNOTES',
-        task: 'Archiving devlog summary to labnotes.xyz',
-        log: 'AGENT_04 // SYNTH queued labnotes.xyz devlog entry',
+        statusText: 'BOTS -> OPS HANDOFF',
+        task: 'Crossing South Portal to sync lead metrics',
+        log: 'Vega crossed South Portal for Ops handoff',
       },
     ],
   },
 ];
 
-const PATROL_ROUTES = {
-  // Keep Analyst seated at Desk 1 like the reference render unless dispatched
-  agent_01: ['desk_1'],
-  agent_02: ['floor_walk', 'center_hub', 'server_rack', 'coffee_corner'],
-  agent_03: ['showcase_left', 'desk_2'],
-  agent_04: ['showcase_right', 'center_hub'],
-};
-
-const STATION_TASKS = {
-  desk_1: { state: 'typing', statusText: 'STATION 01 / TYPING', task: 'Benchmarking models & repo telemetry' },
-  desk_2: { state: 'typing', statusText: 'STATION 02 / TYPING', task: 'Refactoring worker & 3D pipeline' },
-  server_rack: { state: 'inspecting', statusText: 'SERVER / AUDITING', task: 'Checking Cloudflare D1 & edge health' },
-  showcase_left: { state: 'collab', statusText: 'SHOWCASE / COLLAB', task: 'Syncing Showcase Wall project metrics' },
-  showcase_right: { state: 'collab', statusText: 'SHOWCASE / COLLAB', task: 'Updating public links & release notes' },
-  floor_walk: { state: 'walking', statusText: 'MOBILE / TABLET', task: 'Verifying Cloudflare Worker heartbeats' },
-  coffee_corner: { state: 'idle', statusText: 'STAIRS / STANDBY', task: 'Short espresso & context compact break' },
-  center_hub: { state: 'walking', statusText: 'FLOOR / TRANSIT', task: 'Carrying architecture brief across lab' },
-};
-
-const GRID_MIN = -2.66;
-const GRID_STEP = 0.14;
-const GRID_COUNT = 39; // -2.66 .. +2.66
-
-function expandBox(box, pad) {
-  return {
-    xMin: box.xMin - pad,
-    xMax: box.xMax + pad,
-    zMin: box.zMin - pad,
-    zMax: box.zMax + pad,
-  };
-}
-
-export function isPointInsideBox(x, z, box, eps = 0) {
-  return (
-    x > box.xMin + eps &&
-    x < box.xMax - eps &&
-    z > box.zMin + eps &&
-    z < box.zMax - eps
-  );
-}
-
 export function isPointBlocked(x, z, radius = AGENT_RADIUS, obstacles = OBSTACLES) {
   if (
-    x < FLOOR_BOUNDS.xMin ||
-    x > FLOOR_BOUNDS.xMax ||
-    z < FLOOR_BOUNDS.zMin ||
-    z > FLOOR_BOUNDS.zMax
+    x - radius < FLOOR_BOUNDS.minX ||
+    x + radius > FLOOR_BOUNDS.maxX ||
+    z - radius < FLOOR_BOUNDS.minZ ||
+    z + radius > FLOOR_BOUNDS.maxZ
   ) {
     return true;
   }
   for (const obs of obstacles) {
-    if (isPointInsideBox(x, z, expandBox(obs, radius), 0.001)) {
+    const closestX = Math.max(obs.minX, Math.min(x, obs.maxX));
+    const closestZ = Math.max(obs.minZ, Math.min(z, obs.maxZ));
+    const dx = x - closestX;
+    const dz = z - closestZ;
+    if (dx * dx + dz * dz < radius * radius) {
       return true;
     }
   }
   return false;
 }
 
-export function segmentIntersectsBox(x1, z1, x2, z2, box) {
-  const dx = x2 - x1;
-  const dz = z2 - z1;
-  let tMin = 0;
-  let tMax = 1;
-
-  const checkAxis = (p0, d, minB, maxB) => {
-    if (Math.abs(d) < 1e-8) {
-      return p0 > minB && p0 < maxB;
-    }
-    let t1 = (minB - p0) / d;
-    let t2 = (maxB - p0) / d;
-    if (t1 > t2) [t1, t2] = [t2, t1];
-    tMin = Math.max(tMin, t1);
-    tMax = Math.min(tMax, t2);
-    return tMin < tMax;
-  };
-
-  if (!checkAxis(x1, dx, box.xMin, box.xMax)) return false;
-  if (!checkAxis(z1, dz, box.zMin, box.zMax)) return false;
-  return tMin < tMax;
-}
-
-function pointToSegmentDistSq(px, pz, x1, z1, x2, z2) {
-  const dx = x2 - x1;
-  const dz = z2 - z1;
-  const lenSq = dx * dx + dz * dz;
-  if (lenSq < 1e-8) return (px - x1) ** 2 + (pz - z1) ** 2;
-  const t = Math.max(0, Math.min(1, ((px - x1) * dx + (pz - z1) * dz) / lenSq));
-  const projX = x1 + t * dx;
-  const projZ = z1 + t * dz;
-  return (px - projX) ** 2 + (pz - projZ) ** 2;
-}
-
-export function hasLineOfSight(
-  x1,
-  z1,
-  x2,
-  z2,
-  { radius = AGENT_RADIUS, obstacles = OBSTACLES, blockedPoints = [], blockedRadius = 0.36 } = {}
-) {
-  const safePad = Math.max(0, radius - 0.008);
-  for (const obs of obstacles) {
-    if (segmentIntersectsBox(x1, z1, x2, z2, expandBox(obs, safePad))) {
-      return false;
-    }
-  }
-  const minDistSq = blockedRadius * blockedRadius;
-  for (const bp of blockedPoints) {
-    if (pointToSegmentDistSq(bp.x, bp.z, x1, z1, x2, z2) < minDistSq) {
-      return false;
-    }
-  }
-  return true;
-}
-
 export function pushOutOfObstacles(x, z, radius = AGENT_RADIUS, obstacles = OBSTACLES) {
-  let nx = Math.max(FLOOR_BOUNDS.xMin, Math.min(FLOOR_BOUNDS.xMax, x));
-  let nz = Math.max(FLOOR_BOUNDS.zMin, Math.min(FLOOR_BOUNDS.zMax, z));
+  let nx = Math.max(FLOOR_BOUNDS.minX + radius, Math.min(FLOOR_BOUNDS.maxX - radius, x));
+  let nz = Math.max(FLOOR_BOUNDS.minZ + radius, Math.min(FLOOR_BOUNDS.maxZ - radius, z));
 
   for (let pass = 0; pass < 3; pass += 1) {
     let pushed = false;
     for (const obs of obstacles) {
-      const box = expandBox(obs, radius);
-      if (nx > box.xMin && nx < box.xMax && nz > box.zMin && nz < box.zMax) {
-        const dLeft = nx - box.xMin;
-        const dRight = box.xMax - nx;
-        const dTop = nz - box.zMin;
-        const dBottom = box.zMax - nz;
-        const minPen = Math.min(dLeft, dRight, dTop, dBottom);
-        const margin = 0.003;
-        if (minPen === dLeft) nx = box.xMin - margin;
-        else if (minPen === dRight) nx = box.xMax + margin;
-        else if (minPen === dTop) nz = box.zMin - margin;
-        else nz = box.zMax + margin;
+      const closestX = Math.max(obs.minX, Math.min(nx, obs.maxX));
+      const closestZ = Math.max(obs.minZ, Math.min(nz, obs.maxZ));
+      const dx = nx - closestX;
+      const dz = nz - closestZ;
+      const distSq = dx * dx + dz * dz;
+
+      if (distSq < radius * radius) {
         pushed = true;
+        if (distSq > 1e-6) {
+          const dist = Math.sqrt(distSq);
+          const overlap = radius - dist + 0.005;
+          nx += (dx / dist) * overlap;
+          nz += (dz / dist) * overlap;
+        } else {
+          const dLeft = Math.abs(nx - obs.minX);
+          const dRight = Math.abs(obs.maxX - nx);
+          const dTop = Math.abs(nz - obs.minZ);
+          const dBottom = Math.abs(obs.maxZ - nz);
+          const m = Math.min(dLeft, dRight, dTop, dBottom);
+          if (m === dLeft) nx = obs.minX - radius - 0.005;
+          else if (m === dRight) nx = obs.maxX + radius + 0.005;
+          else if (m === dTop) nz = obs.minZ - radius - 0.005;
+          else nz = obs.maxZ + radius + 0.005;
+        }
       }
     }
     if (!pushed) break;
   }
 
   return {
-    x: Math.max(FLOOR_BOUNDS.xMin, Math.min(FLOOR_BOUNDS.xMax, nx)),
-    z: Math.max(FLOOR_BOUNDS.zMin, Math.min(FLOOR_BOUNDS.zMax, nz)),
+    x: Math.max(FLOOR_BOUNDS.minX + radius, Math.min(FLOOR_BOUNDS.maxX - radius, nx)),
+    z: Math.max(FLOOR_BOUNDS.minZ + radius, Math.min(FLOOR_BOUNDS.maxZ - radius, nz)),
   };
 }
 
-function gridToWorld(gx, gz) {
-  return {
-    x: Number((GRID_MIN + gx * GRID_STEP).toFixed(4)),
-    z: Number((GRID_MIN + gz * GRID_STEP).toFixed(4)),
-  };
-}
-
-function worldToGrid(x, z) {
-  const gx = Math.max(0, Math.min(GRID_COUNT - 1, Math.round((x - GRID_MIN) / GRID_STEP)));
-  const gz = Math.max(0, Math.min(GRID_COUNT - 1, Math.round((z - GRID_MIN) / GRID_STEP)));
-  return { gx, gz };
-}
-
-export function findPath(
-  startX,
-  startZ,
-  endX,
-  endZ,
-  { radius = AGENT_RADIUS, obstacles = OBSTACLES, blockedPoints = [], blockedRadius = 0.34 } = {}
-) {
-  if (hasLineOfSight(startX, startZ, endX, endZ, { radius, obstacles, blockedPoints, blockedRadius })) {
-    return [{ x: endX, z: endZ }];
-  }
-
-  const walkGrid = new Uint8Array(GRID_COUNT * GRID_COUNT);
-  const blockedSq = blockedRadius * blockedRadius;
-
-  for (let gz = 0; gz < GRID_COUNT; gz += 1) {
-    for (let gx = 0; gx < GRID_COUNT; gx += 1) {
-      const { x, z } = gridToWorld(gx, gz);
-      let blocked = isPointBlocked(x, z, radius, obstacles);
-      if (!blocked && blockedPoints.length > 0) {
-        for (const bp of blockedPoints) {
-          if ((x - bp.x) ** 2 + (z - bp.z) ** 2 < blockedSq) {
-            blocked = true;
-            break;
-          }
-        }
-      }
-      walkGrid[gz * GRID_COUNT + gx] = blocked ? 0 : 1;
+export function hasLineOfSight(ax, az, bx, bz, radius = AGENT_RADIUS, obstacles = OBSTACLES) {
+  const dx = bx - ax;
+  const dz = bz - az;
+  const dist = Math.hypot(dx, dz);
+  if (dist < 1e-4) return true;
+  const samples = Math.max(2, Math.ceil(dist / 0.10));
+  for (let i = 1; i <= samples; i += 1) {
+    const t = i / samples;
+    if (isPointBlocked(ax + dx * t, az + dz * t, radius, obstacles)) {
+      return false;
     }
   }
+  return true;
+}
 
-  const findNearestWalkable = (tx, tz) => {
-    const startCell = worldToGrid(tx, tz);
-    if (walkGrid[startCell.gz * GRID_COUNT + startCell.gx] === 1) return startCell;
-    let best = null;
-    let bestDist = Infinity;
-    for (let gz = 0; gz < GRID_COUNT; gz += 1) {
-      for (let gx = 0; gx < GRID_COUNT; gx += 1) {
-        if (walkGrid[gz * GRID_COUNT + gx] === 0) continue;
-        const w = gridToWorld(gx, gz);
-        const d = (w.x - tx) ** 2 + (w.z - tz) ** 2;
-        if (d < bestDist) {
-          bestDist = d;
-          best = { gx, gz };
+function buildNavGrid(obstacles = OBSTACLES) {
+  const cols = Math.floor((FLOOR_BOUNDS.maxX - FLOOR_BOUNDS.minX) / GRID_STEP) + 1;
+  const rows = Math.floor((FLOOR_BOUNDS.maxZ - FLOOR_BOUNDS.minZ) / GRID_STEP) + 1;
+  const blocked = new Uint8Array(cols * rows);
+  for (let r = 0; r < rows; r += 1) {
+    const z = FLOOR_BOUNDS.minZ + r * GRID_STEP;
+    for (let c = 0; c < cols; c += 1) {
+      const x = FLOOR_BOUNDS.minX + c * GRID_STEP;
+      if (isPointBlocked(x, z, AGENT_RADIUS, obstacles)) {
+        blocked[r * cols + c] = 1;
+      }
+    }
+  }
+  return { cols, rows, blocked };
+}
+
+const DEFAULT_NAV_GRID = buildNavGrid();
+
+function toCell(x, z, grid = DEFAULT_NAV_GRID) {
+  const c = Math.max(0, Math.min(grid.cols - 1, Math.round((x - FLOOR_BOUNDS.minX) / GRID_STEP)));
+  const r = Math.max(0, Math.min(grid.rows - 1, Math.round((z - FLOOR_BOUNDS.minZ) / GRID_STEP)));
+  return { c, r };
+}
+
+function findNearestFreeCell(cell, grid = DEFAULT_NAV_GRID) {
+  const { cols, rows, blocked } = grid;
+  if (!blocked[cell.r * cols + cell.c]) return cell;
+  for (let rad = 1; rad <= 6; rad += 1) {
+    for (let dr = -rad; dr <= rad; dr += 1) {
+      for (let dc = -rad; dc <= rad; dc += 1) {
+        const nc = cell.c + dc;
+        const nr = cell.r + dr;
+        if (nc >= 0 && nc < cols && nr >= 0 && nr < rows && !blocked[nr * cols + nc]) {
+          return { c: nc, r: nr };
         }
       }
     }
-    return best || startCell;
-  };
+  }
+  return cell;
+}
 
-  const sCell = findNearestWalkable(startX, startZ);
-  const eCell = findNearestWalkable(endX, endZ);
-  const startIdx = sCell.gz * GRID_COUNT + sCell.gx;
-  const endIdx = eCell.gz * GRID_COUNT + eCell.gx;
+export function findPath(startX, startZ, goalX, goalZ, obstacles = OBSTACLES) {
+  const grid = obstacles === OBSTACLES ? DEFAULT_NAV_GRID : buildNavGrid(obstacles);
+  const startSafe = pushOutOfObstacles(startX, startZ, AGENT_RADIUS, obstacles);
+  const goalSafe = pushOutOfObstacles(goalX, goalZ, AGENT_RADIUS, obstacles);
 
-  const gScore = new Float32Array(GRID_COUNT * GRID_COUNT).fill(Infinity);
-  const fScore = new Float32Array(GRID_COUNT * GRID_COUNT).fill(Infinity);
-  const cameFrom = new Int32Array(GRID_COUNT * GRID_COUNT).fill(-1);
-  const closed = new Uint8Array(GRID_COUNT * GRID_COUNT);
-  const open = [startIdx];
+  if (hasLineOfSight(startSafe.x, startSafe.z, goalSafe.x, goalSafe.z, AGENT_RADIUS, obstacles)) {
+    return [{ x: goalSafe.x, z: goalSafe.z }];
+  }
 
-  const heuristic = (aIdx, bIdx) => {
-    const ax = aIdx % GRID_COUNT;
-    const az = Math.floor(aIdx / GRID_COUNT);
-    const bx = bIdx % GRID_COUNT;
-    const bz = Math.floor(bIdx / GRID_COUNT);
-    return Math.hypot(ax - bx, az - bz);
-  };
+  const startCell = findNearestFreeCell(toCell(startSafe.x, startSafe.z, grid), grid);
+  const goalCell = findNearestFreeCell(toCell(goalSafe.x, goalSafe.z, grid), grid);
+  const { cols, rows, blocked } = grid;
+  const total = cols * rows;
 
+  const gScore = new Float32Array(total).fill(Infinity);
+  const fScore = new Float32Array(total).fill(Infinity);
+  const cameFrom = new Int32Array(total).fill(-1);
+  const closed = new Uint8Array(total);
+
+  const startIdx = startCell.r * cols + startCell.c;
+  const goalIdx = goalCell.r * cols + goalCell.c;
   gScore[startIdx] = 0;
-  fScore[startIdx] = heuristic(startIdx, endIdx);
+  fScore[startIdx] = Math.hypot(goalCell.c - startCell.c, goalCell.r - startCell.r);
 
+  const open = [startIdx];
   const dirs = [
     [1, 0, 1],
     [-1, 0, 1],
@@ -364,71 +458,65 @@ export function findPath(
     for (let i = 1; i < open.length; i += 1) {
       if (fScore[open[i]] < fScore[open[bestPos]]) bestPos = i;
     }
-    const current = open.splice(bestPos, 1)[0];
-    if (current === endIdx) {
+    const curr = open.splice(bestPos, 1)[0];
+    if (curr === goalIdx) {
       found = true;
       break;
     }
-    closed[current] = 1;
+    closed[curr] = 1;
+    const cr = Math.floor(curr / cols);
+    const cc = curr % cols;
 
-    const cx = current % GRID_COUNT;
-    const cz = Math.floor(current / GRID_COUNT);
-
-    for (const [dx, dz, cost] of dirs) {
-      const nx = cx + dx;
-      const nz = cz + dz;
-      if (nx < 0 || nx >= GRID_COUNT || nz < 0 || nz >= GRID_COUNT) continue;
-      const nIdx = nz * GRID_COUNT + nx;
-      if (closed[nIdx] || walkGrid[nIdx] === 0) continue;
-
-      // Prevent corner cutting on diagonal steps
-      if (dx !== 0 && dz !== 0) {
-        if (walkGrid[cz * GRID_COUNT + (cx + dx)] === 0 || walkGrid[(cz + dz) * GRID_COUNT + cx] === 0) {
-          continue;
-        }
+    for (const [dc, dr, stepCost] of dirs) {
+      const nc = cc + dc;
+      const nr = cr + dr;
+      if (nc < 0 || nc >= cols || nr < 0 || nr >= rows) continue;
+      const nIdx = nr * cols + nc;
+      if (blocked[nIdx] || closed[nIdx]) continue;
+      if (dc !== 0 && dr !== 0) {
+        if (blocked[cr * cols + nc] || blocked[nr * cols + cc]) continue;
       }
 
-      const tentativeG = gScore[current] + cost;
+      const tentativeG = gScore[curr] + stepCost;
       if (tentativeG < gScore[nIdx]) {
-        cameFrom[nIdx] = current;
+        cameFrom[nIdx] = curr;
         gScore[nIdx] = tentativeG;
-        fScore[nIdx] = tentativeG + heuristic(nIdx, endIdx);
+        fScore[nIdx] = tentativeG + Math.hypot(goalCell.c - nc, goalCell.r - nr);
         if (!open.includes(nIdx)) open.push(nIdx);
       }
     }
   }
 
   if (!found) {
-    return [{ x: endX, z: endZ }];
+    return [{ x: goalSafe.x, z: goalSafe.z }];
   }
 
   const rawPoints = [];
-  let cur = endIdx;
-  while (cur !== -1) {
-    const gx = cur % GRID_COUNT;
-    const gz = Math.floor(cur / GRID_COUNT);
-    rawPoints.push(gridToWorld(gx, gz));
-    cur = cameFrom[cur];
+  let trace = goalIdx;
+  while (trace !== -1 && trace !== startIdx) {
+    const tr = Math.floor(trace / cols);
+    const tc = trace % cols;
+    rawPoints.push({
+      x: FLOOR_BOUNDS.minX + tc * GRID_STEP,
+      z: FLOOR_BOUNDS.minZ + tr * GRID_STEP,
+    });
+    trace = cameFrom[trace];
   }
   rawPoints.reverse();
-  rawPoints.push({ x: endX, z: endZ });
+  if (rawPoints.length > 0) {
+    rawPoints[rawPoints.length - 1] = { x: goalSafe.x, z: goalSafe.z };
+  } else {
+    rawPoints.push({ x: goalSafe.x, z: goalSafe.z });
+  }
 
-  // String pulling to keep paths crisp & smooth around desk corners
   const smoothed = [];
-  let anchor = { x: startX, z: startZ };
+  let anchor = { x: startSafe.x, z: startSafe.z };
   let idx = 0;
   while (idx < rawPoints.length) {
     let furthest = idx;
-    for (let look = rawPoints.length - 1; look > idx; look -= 1) {
-      if (
-        hasLineOfSight(anchor.x, anchor.z, rawPoints[look].x, rawPoints[look].z, {
-          radius,
-          obstacles,
-          blockedPoints,
-          blockedRadius,
-        })
-      ) {
-        furthest = look;
+    for (let j = rawPoints.length - 1; j > idx; j -= 1) {
+      if (hasLineOfSight(anchor.x, anchor.z, rawPoints[j].x, rawPoints[j].z, AGENT_RADIUS, obstacles)) {
+        furthest = j;
         break;
       }
     }
@@ -437,116 +525,150 @@ export function findPath(
     idx = furthest + 1;
   }
 
-  return smoothed.length > 0 ? smoothed : [{ x: endX, z: endZ }];
+  return smoothed;
 }
 
-function getBlockedAgentPoints(agents, selfId, targetStationPos) {
-  const pts = agents
-    .filter((other) => {
-      if (other.id === selfId) return false;
-      const nearTarget = Math.hypot(other.x - targetStationPos.x, other.z - targetStationPos.z) < 0.35;
-      return !nearTarget && (other.seated || !other.moving);
-    })
-    .map((other) => ({ x: other.x, z: other.z }));
-
-  // Treat Desk 1 chair as obstacle for transit agents unless going to Desk 1
-  const desk1Chair = STATIONS.desk_1;
-  if (Math.hypot(desk1Chair.x - targetStationPos.x, desk1Chair.z - targetStationPos.z) > 0.35) {
-    pts.push({ x: desk1Chair.x, z: desk1Chair.z });
+function getSlotCoords(stationId, slotIndex = 0, avoidAgents = []) {
+  const st = STATIONS[stationId] || STATIONS.desk_ops;
+  const candidates = [{ x: st.x, z: st.z }];
+  for (let k = 1; k <= 8; k += 1) {
+    const angle = (k - 1) * ((Math.PI * 2) / 8) + 0.4;
+    const rad = k <= 4 ? 0.64 : 0.92;
+    candidates.push({
+      x: st.x + Math.cos(angle) * rad,
+      z: st.z + Math.sin(angle) * rad,
+    });
   }
-  return pts;
+
+  for (let idx = slotIndex; idx < candidates.length + slotIndex; idx += 1) {
+    const raw = candidates[idx % candidates.length];
+    const safe = pushOutOfObstacles(raw.x, raw.z, AGENT_RADIUS, OBSTACLES);
+    const crowded = avoidAgents.some(
+      (a) => Math.hypot(a.x - safe.x, a.z - safe.z) < AGENT_PERSONAL_SPACE + 0.08
+    );
+    if (!crowded) return safe;
+  }
+  const fallback = candidates[slotIndex % candidates.length];
+  return pushOutOfObstacles(fallback.x, fallback.z, AGENT_RADIUS, OBSTACLES);
 }
 
 export function createInitialAgents(configAgents = []) {
-  return configAgents.map((agent, index) => {
-    const station = STATIONS[agent.station] || STATIONS.center_hub;
-    const safe = pushOutOfObstacles(station.x, station.z);
-    return {
-      ...agent,
-      station: station.id,
-      targetStation: station.id,
-      x: safe.x,
-      z: safe.z,
-      facing: station.facing,
+  const placed = [];
+  return configAgents.map((cfg, idx) => {
+    const st = STATIONS[cfg.station] || STATIONS.desk_ops;
+    const sameStation = placed.filter((a) => a.station === st.id).length;
+    const pos = getSlotCoords(st.id, sameStation, placed);
+    const created = {
+      id: cfg.id,
+      code: cfg.code || `AGT-0${idx + 1}`,
+      name: cfg.name,
+      role: cfg.role,
+      department: cfg.department || st.department || 'ops',
+      modelUrl: cfg.modelUrl,
+      accent: cfg.accent || '#d97706',
+      station: st.id,
+      targetStation: st.id,
       moving: false,
+      seated: false,
+      x: pos.x,
+      z: pos.z,
+      targetX: pos.x,
+      targetZ: pos.z,
+      facing: st.facing,
+      state: st.state,
+      statusText: st.statusText,
+      task: cfg.task || 'Active workspace loop',
       waypoints: [],
-      routeIndex: 0,
-      nextSwitchAt: 6 + index * 3.5,
+      idleTimer: 4.5 + idx * 1.7,
     };
+    placed.push(created);
+    return created;
   });
 }
 
 export function assignAgentStation(agent, stationId, allAgents = []) {
-  const target = STATIONS[stationId] || STATIONS.center_hub;
-  const preset = STATION_TASKS[target.id] || { state: 'walking', statusText: 'ACTIVE', task: 'Working in lab' };
-  const distance = Math.hypot(target.x - agent.x, target.z - agent.z);
-  const blockedPoints = getBlockedAgentPoints(allAgents, agent.id, target);
-  const waypoints = distance > 0.08
-    ? findPath(agent.x, agent.z, target.x, target.z, { blockedPoints })
-    : [];
+  const st = STATIONS[stationId] || STATIONS.desk_ops;
+  const others = allAgents.filter((a) => a.id !== agent.id);
+  const othersAtStation = others.filter(
+    (a) => a.targetStation === st.id || a.station === st.id
+  ).length;
+  const dest = getSlotCoords(st.id, othersAtStation, others);
+  const path = findPath(agent.x, agent.z, dest.x, dest.z, OBSTACLES);
+  const finalPoint = path[path.length - 1] || dest;
 
   return {
     ...agent,
-    targetStation: target.id,
-    waypoints,
-    moving: distance > 0.08,
-    state: distance > 0.08 ? 'walking' : preset.state,
-    pendingState: preset.state,
-    statusText: preset.statusText,
-    task: preset.task,
+    targetStation: st.id,
+    moving: true,
+    targetX: finalPoint.x,
+    targetZ: finalPoint.z,
+    waypoints: path,
+    state: 'walking',
+    statusText: `-> ${st.label.toUpperCase()}`,
+    idleTimer: 7 + Math.random() * 5,
   };
 }
 
-export function tickSimulation(agents, dt, elapsedSec, { autoRoam = true } = {}) {
-  const speed = 0.92;
-  const stepped = agents.map((agent) => {
-    let next = { ...agent };
+function getDeptStations(deptId) {
+  return Object.keys(STATIONS).filter((k) => STATIONS[k].department === deptId);
+}
 
-    if (autoRoam && !next.moving && !next.seated && elapsedSec >= (next.nextSwitchAt ?? 8)) {
-      const route = PATROL_ROUTES[next.id] || Object.keys(STATIONS);
-      if (route.length > 1) {
-        const nextRouteIdx = ((next.routeIndex ?? 0) + 1) % route.length;
-        const candidateStation = route[nextRouteIdx];
-        next = assignAgentStation(next, candidateStation, agents);
-        next.routeIndex = nextRouteIdx;
-        next.nextSwitchAt = elapsedSec + 9 + nextRouteIdx * 2.2;
-      }
-    }
+export function tickSimulation(agents, dt, elapsedOrOptions = {}, maybeOptions = {}) {
+  const opts =
+    typeof elapsedOrOptions === 'object' && elapsedOrOptions !== null
+      ? elapsedOrOptions
+      : maybeOptions || {};
+  const { paused = false, autoRoam = true } = opts;
+  const stepDt = Math.min(dt, 0.1);
+  if (paused || stepDt <= 0) return agents;
 
-    const target = STATIONS[next.targetStation] || STATIONS.center_hub;
-    const totalDistToTarget = Math.hypot(target.x - next.x, target.z - next.z);
+  const updated = agents.map((agent, idx) => {
+    const next = {
+      ...agent,
+      waypoints: Array.isArray(agent.waypoints) ? [...agent.waypoints] : [],
+    };
+    const st = STATIONS[next.targetStation || next.station] || STATIONS.desk_ops;
 
-    if (totalDistToTarget > 0.06) {
-      let waypoints = Array.isArray(next.waypoints) && next.waypoints.length > 0
-        ? next.waypoints.map((w) => ({ ...w }))
-        : findPath(next.x, next.z, target.x, target.z, {
-            blockedPoints: getBlockedAgentPoints(agents, next.id, target),
-          });
-
-      while (waypoints.length > 1 && Math.hypot(waypoints[0].x - next.x, waypoints[0].z - next.z) < 0.07) {
-        waypoints.shift();
+    if (next.state === 'walking' || next.moving) {
+      if (next.waypoints.length === 0) {
+        const dest = pushOutOfObstacles(next.targetX, next.targetZ, AGENT_RADIUS, OBSTACLES);
+        next.waypoints = findPath(next.x, next.z, dest.x, dest.z, OBSTACLES);
       }
 
-      const wp = waypoints[0] || target;
+      const wp = next.waypoints[0] || { x: next.targetX, z: next.targetZ };
       const dx = wp.x - next.x;
       const dz = wp.z - next.z;
-      const wpDist = Math.hypot(dx, dz);
+      const dist = Math.hypot(dx, dz);
+      const isFinalWp = next.waypoints.length <= 1;
 
-      if (wpDist > 1e-4) {
-        let dirX = dx / wpDist;
-        let dirZ = dz / wpDist;
+      if (dist < (isFinalWp ? 0.12 : 0.14)) {
+        next.waypoints.shift();
+        if (next.waypoints.length === 0) {
+          const snapped = pushOutOfObstacles(wp.x, wp.z, AGENT_RADIUS, OBSTACLES);
+          next.x = snapped.x;
+          next.z = snapped.z;
+          next.station = st.id;
+          next.targetStation = st.id;
+          next.moving = false;
+          next.facing = st.facing;
+          next.state = st.state;
+          next.statusText = st.statusText;
+          next.idleTimer = 6.5 + (idx % 4) * 2.2;
+        }
+      } else {
+        let dirX = dx / dist;
+        let dirZ = dz / dist;
 
-        // Local collision avoidance steering around nearby colleagues (softened near target arrival)
-        const arrivalEase = totalDistToTarget < 0.4 ? Math.max(0.15, totalDistToTarget / 0.4) : 1;
+        const repulseScale = isFinalWp && dist < 0.45 ? 0.25 : 0.72;
         for (const other of agents) {
           if (other.id === next.id) continue;
-          const ox = next.x - other.x;
-          const oz = next.z - other.z;
-          const distOther = Math.hypot(ox, oz);
-          if (distOther > 0.01 && distOther < 0.68) {
-            const awayWeight = ((0.68 - distOther) / 0.68) * 0.72 * arrivalEase;
-            dirX += (ox / distOther) * awayWeight;
-            dirZ += (oz / distOther) * awayWeight;
+          const odx = next.x - other.x;
+          const odz = next.z - other.z;
+          const oDist = Math.hypot(odx, odz);
+          if (oDist > 0.001 && oDist < AGENT_PERSONAL_SPACE * 1.45) {
+            const strength = (1 - oDist / (AGENT_PERSONAL_SPACE * 1.45)) * repulseScale;
+            dirX += (odx / oDist) * strength;
+            dirZ += (odz / oDist) * strength;
           }
         }
 
@@ -554,73 +676,52 @@ export function tickSimulation(agents, dt, elapsedSec, { autoRoam = true } = {})
         dirX /= dirLen;
         dirZ /= dirLen;
 
-        const step = Math.min(wpDist, speed * dt);
-        const candidate = pushOutOfObstacles(next.x + dirX * step, next.z + dirZ * step);
-        const movedDx = candidate.x - next.x;
-        const movedDz = candidate.z - next.z;
-
-        next.x = candidate.x;
-        next.z = candidate.z;
-        if (Math.hypot(movedDx, movedDz) > 1e-4) {
-          next.facing = Math.atan2(movedDx, movedDz);
-        } else {
-          // If slid against wall/desk edge, recalculate clean A* detour
-          waypoints = findPath(next.x, next.z, target.x, target.z, {
-            blockedPoints: getBlockedAgentPoints(agents, next.id, target),
-          });
-        }
+        const moveDist = Math.min(dist, AGENT_SPEED * stepDt);
+        const safePos = pushOutOfObstacles(
+          next.x + dirX * moveDist,
+          next.z + dirZ * moveDist,
+          AGENT_RADIUS,
+          OBSTACLES
+        );
+        next.x = safePos.x;
+        next.z = safePos.z;
+        next.facing = Math.atan2(dirX, dirZ);
       }
-
-      if (waypoints.length > 0 && Math.hypot(waypoints[0].x - next.x, waypoints[0].z - next.z) <= 0.07) {
-        waypoints.shift();
-      }
-
-      next.waypoints = waypoints;
-      next.moving = Math.hypot(target.x - next.x, target.z - next.z) > 0.06;
-      next.state = next.moving ? 'walking' : next.pendingState || 'idle';
     } else {
-      const snapped = pushOutOfObstacles(target.x, target.z);
-      next.x = snapped.x;
-      next.z = snapped.z;
-      next.facing = target.facing;
-      next.moving = false;
-      next.waypoints = [];
-      next.station = target.id;
-      if (next.pendingState) {
-        next.state = next.pendingState;
-        delete next.pendingState;
-      } else if (next.state === 'walking') {
-        next.state = (STATION_TASKS[target.id] && STATION_TASKS[target.id].state) || 'idle';
+      const safePos = pushOutOfObstacles(next.x, next.z, AGENT_RADIUS, OBSTACLES);
+      next.x = safePos.x;
+      next.z = safePos.z;
+
+      if (autoRoam) {
+        next.idleTimer -= stepDt;
+        if (next.idleTimer <= 0) {
+          const ownStations = getDeptStations(next.department);
+          const crossStations = ['coffee_bar', 'center_hub', 'server_cluster', 'board_rnd', 'board_ops'];
+          const pool = Math.random() < 0.72 ? ownStations : crossStations;
+          const nextStation = pool[Math.floor(Math.random() * pool.length)] || next.station;
+          return assignAgentStation(next, nextStation, agents);
+        }
       }
     }
 
     return next;
   });
 
-  // Rigid agent-to-agent personal space separation while never pushing into furniture
-  for (let i = 0; i < stepped.length; i += 1) {
-    for (let j = i + 1; j < stepped.length; j += 1) {
-      const a = stepped[i];
-      const b = stepped[j];
-      const dx = b.x - a.x;
-      const dz = b.z - a.z;
-      const dist = Math.hypot(dx, dz);
-      if (dist > 0.001 && dist < AGENT_PERSONAL_SPACE) {
-        const overlap = AGENT_PERSONAL_SPACE - dist;
-        const nx = dx / dist;
-        const nz = dz / dist;
-        if (a.seated && !b.seated) {
-          const safeB = pushOutOfObstacles(b.x + nx * overlap, b.z + nz * overlap);
-          b.x = safeB.x;
-          b.z = safeB.z;
-        } else if (b.seated && !a.seated) {
-          const safeA = pushOutOfObstacles(a.x - nx * overlap, a.z - nz * overlap);
-          a.x = safeA.x;
-          a.z = safeA.z;
-        } else if (!a.seated && !b.seated && (a.moving || b.moving)) {
-          const half = overlap * 0.5;
-          const safeA = pushOutOfObstacles(a.x - nx * half, a.z - nz * half);
-          const safeB = pushOutOfObstacles(b.x + nx * half, b.z + nz * half);
+  // Resolve mutual body overlaps cleanly without pushing into walls/desks
+  for (let pass = 0; pass < 3; pass += 1) {
+    for (let i = 0; i < updated.length; i += 1) {
+      for (let j = i + 1; j < updated.length; j += 1) {
+        const a = updated[i];
+        const b = updated[j];
+        const dx = b.x - a.x;
+        const dz = b.z - a.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 0.0001 && dist < AGENT_PERSONAL_SPACE) {
+          const gap = AGENT_PERSONAL_SPACE - dist + 0.004;
+          const nx = dx / dist;
+          const nz = dz / dist;
+          const safeA = pushOutOfObstacles(a.x - nx * (gap * 0.5), a.z - nz * (gap * 0.5), AGENT_RADIUS, OBSTACLES);
+          const safeB = pushOutOfObstacles(b.x + nx * (gap * 0.5), b.z + nz * (gap * 0.5), AGENT_RADIUS, OBSTACLES);
           a.x = safeA.x;
           a.z = safeA.z;
           b.x = safeB.x;
@@ -630,18 +731,17 @@ export function tickSimulation(agents, dt, elapsedSec, { autoRoam = true } = {})
     }
   }
 
-  return stepped;
+  return updated;
 }
 
 export function applyScenarioStep(agents, step) {
   return agents.map((agent) => {
     if (agent.id !== step.agentId) return agent;
-    const updated = assignAgentStation(agent, step.station, agents);
+    const assigned = assignAgentStation(agent, step.station, agents);
     return {
-      ...updated,
-      pendingState: step.state,
-      statusText: step.statusText || updated.statusText,
-      task: step.task,
+      ...assigned,
+      statusText: step.statusText || assigned.statusText,
+      task: step.task || agent.task,
     };
   });
 }
