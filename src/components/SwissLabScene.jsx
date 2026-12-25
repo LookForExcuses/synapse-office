@@ -3,6 +3,11 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DEPARTMENTS } from '../lib/officeSimulation';
+import {
+  DEPARTMENT_VISUALS,
+  formatCompactNumber,
+  getDepartmentPreviewSummary,
+} from '../lib/departmentViewModel';
 
 const THEME_PALETTES = {
   light: {
@@ -203,6 +208,42 @@ function makeShowcaseCardTexture(project, index, isSelected) {
   return tex;
 }
 
+function makeGlowHaloTexture(accentHex) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 160;
+  const ctx = canvas.getContext('2d');
+
+  ctx.clearRect(0, 0, 256, 160);
+  ctx.save();
+  ctx.strokeStyle = accentHex;
+  ctx.lineWidth = 14;
+  ctx.shadowColor = accentHex;
+  ctx.shadowBlur = 24;
+  ctx.strokeRect(18, 18, 220, 124);
+  ctx.restore();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function deoverlapLabels(items) {
+  const placed = [];
+  const sorted = [...items].sort((a, b) => a.y - b.y);
+  for (const item of sorted) {
+    let x = item.x;
+    let y = item.y;
+    for (let guard = 0; guard < 6; guard += 1) {
+      const hit = placed.find((p) => Math.abs(p.x - x) < 110 && Math.abs(p.y - y) < 28);
+      if (!hit) break;
+      y = hit.y - 29;
+    }
+    placed.push({ ...item, x, y });
+  }
+  return placed;
+}
+
 export default function SwissLabScene({
   theme = 'light',
   agents = [],
@@ -214,24 +255,44 @@ export default function SwissLabScene({
   onSelectAgent,
   onSelectProject,
   onSelectDepartment,
+  onOpenDepartmentBoard,
+  onOpenProjectBoard,
   cameraCommand,
 }) {
   const containerRef = useRef(null);
   const agentsRef = useRef(agents);
+  const feedRef = useRef(feed);
   const selectedAgentRef = useRef(selectedAgentId);
+  const selectedProjectRef = useRef(selectedProjectSlug);
   const showLabelsRef = useRef(showLabels);
   const activeDeptRef = useRef(activeDepartment);
-  const callbacksRef = useRef({ onSelectAgent, onSelectProject, onSelectDepartment });
+  const hoveredTargetRef = useRef(null);
+  const callbacksRef = useRef({
+    onSelectAgent,
+    onSelectProject,
+    onSelectDepartment,
+    onOpenDepartmentBoard,
+    onOpenProjectBoard,
+  });
   const sceneApiRef = useRef(null);
 
   const [labels, setLabels] = useState([]);
   const [hoveredAgent, setHoveredAgent] = useState(null);
+  const [hoveredBoard, setHoveredBoard] = useState(null);
 
   agentsRef.current = agents;
+  feedRef.current = feed;
   selectedAgentRef.current = selectedAgentId;
+  selectedProjectRef.current = selectedProjectSlug;
   showLabelsRef.current = showLabels;
   activeDeptRef.current = activeDepartment;
-  callbacksRef.current = { onSelectAgent, onSelectProject, onSelectDepartment };
+  callbacksRef.current = {
+    onSelectAgent,
+    onSelectProject,
+    onSelectDepartment,
+    onOpenDepartmentBoard,
+    onOpenProjectBoard,
+  };
 
   useEffect(() => {
     const container = containerRef.current;
@@ -355,23 +416,111 @@ export default function SwissLabScene({
       },
     ];
 
+    const maxAnisotropy = Math.min(renderer.capabilities.getMaxAnisotropy?.() || 4, 8);
+
     const boardMeshes = deptBoards.map((spec) => {
+      const visual = DEPARTMENT_VISUALS[spec.id] || DEPARTMENT_VISUALS.rnd;
+      const accentColor = new THREE.Color(visual.accentInt);
+
+      const boardGroup = new THREE.Group();
+      boardGroup.position.set(...spec.pos);
+      boardGroup.rotation.y = spec.rotY;
+      boardGroup.userData = { departmentId: spec.id };
+
+      const tex = makeDepartmentBoardTexture(spec.id, feedRef.current, activeDeptRef.current === spec.id);
+      tex.anisotropy = maxAnisotropy;
       const mat = new THREE.MeshStandardMaterial({
-        map: makeDepartmentBoardTexture(spec.id, feed, activeDeptRef.current === spec.id),
+        map: tex,
         emissive: 0xfff8eb,
-        emissiveIntensity: 0.18,
-        roughness: 0.32,
+        emissiveIntensity: 0.22,
+        roughness: 0.3,
       });
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(spec.w, spec.h, 0.04), mat);
-      mesh.position.set(...spec.pos);
-      mesh.rotation.y = spec.rotY;
       mesh.castShadow = true;
       mesh.userData = { departmentId: spec.id };
-      officeGroup.add(mesh);
-      return { id: spec.id, mesh };
+      boardGroup.add(mesh);
+
+      // Glowing colored perimeter frame (4 bevelled neon bars + crisp outline)
+      const rimThickness = 0.055;
+      const rimDepth = 0.068;
+      const rimMat = new THREE.MeshStandardMaterial({
+        color: accentColor,
+        emissive: accentColor,
+        emissiveIntensity: 1.25,
+        roughness: 0.2,
+        metalness: 0.15,
+      });
+      const topBar = new THREE.Mesh(
+        new THREE.BoxGeometry(spec.w + rimThickness * 2, rimThickness, rimDepth),
+        rimMat
+      );
+      topBar.position.set(0, spec.h / 2 + rimThickness / 2, 0.004);
+      const botBar = new THREE.Mesh(
+        new THREE.BoxGeometry(spec.w + rimThickness * 2, rimThickness, rimDepth),
+        rimMat
+      );
+      botBar.position.set(0, -spec.h / 2 - rimThickness / 2, 0.004);
+      const leftBar = new THREE.Mesh(
+        new THREE.BoxGeometry(rimThickness, spec.h, rimDepth),
+        rimMat
+      );
+      leftBar.position.set(-spec.w / 2 - rimThickness / 2, 0, 0.004);
+      const rightBar = new THREE.Mesh(
+        new THREE.BoxGeometry(rimThickness, spec.h, rimDepth),
+        rimMat
+      );
+      rightBar.position.set(spec.w / 2 + rimThickness / 2, 0, 0.004);
+      [topBar, botBar, leftBar, rightBar].forEach((bar) => {
+        bar.userData = { departmentId: spec.id };
+        boardGroup.add(bar);
+      });
+
+      const edgeMat = new THREE.LineBasicMaterial({
+        color: accentColor,
+        transparent: true,
+        opacity: 0.85,
+      });
+      const edgeOutline = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(spec.w + rimThickness * 2 + 0.04, spec.h + rimThickness * 2 + 0.04, rimDepth + 0.02)),
+        edgeMat
+      );
+      edgeOutline.userData = { departmentId: spec.id };
+      boardGroup.add(edgeOutline);
+
+      // Soft colored glow halo floating around the board contour
+      const haloMat = new THREE.MeshBasicMaterial({
+        map: makeGlowHaloTexture(visual.accentHex),
+        transparent: true,
+        opacity: 0.48,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+      });
+      const haloPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(spec.w + 0.56, spec.h + 0.44),
+        haloMat
+      );
+      haloPlane.position.set(0, 0, 0.032);
+      boardGroup.add(haloPlane);
+
+      // Subtle local glow light casting colored rim onto adjacent wall/deck
+      const glowLight = new THREE.PointLight(visual.accentInt, 0.45, 2.8);
+      glowLight.position.set(0, 0, 0.48);
+      boardGroup.add(glowLight);
+
+      officeGroup.add(boardGroup);
+      return {
+        id: spec.id,
+        group: boardGroup,
+        mesh,
+        rimMat,
+        edgeMat,
+        haloMat,
+        glowLight,
+      };
     });
 
-    // Showcase project cards inside Content bay right side
+    // Showcase project cards inside Content bay right side (with glowing rim too!)
     const cardSpecs = [
       { x: 4.30, y: 1.84, w: 0.82, h: 0.60 },
       { x: 5.18, y: 1.84, w: 0.82, h: 0.60 },
@@ -379,15 +528,31 @@ export default function SwissLabScene({
       { x: 5.18, y: 1.14, w: 0.82, h: 0.60 },
     ];
     const showcaseCards = cardSpecs.map((pos, idx) => {
-      const proj = (feed.projects || [])[idx];
+      const proj = (feedRef.current.projects || [])[idx];
+      const tex = makeShowcaseCardTexture(proj, idx, proj?.slug === selectedProjectRef.current);
+      tex.anisotropy = maxAnisotropy;
       const mat = new THREE.MeshStandardMaterial({
-        map: makeShowcaseCardTexture(proj, idx, proj?.slug === selectedProjectSlug),
+        map: tex,
+        emissive: 0xfff8eb,
+        emissiveIntensity: 0.14,
         roughness: 0.36,
       });
       const card = new THREE.Mesh(new THREE.BoxGeometry(pos.w, pos.h, 0.03), mat);
       card.position.set(pos.x, pos.y, -5.94);
       card.castShadow = true;
-      if (proj?.slug) card.userData = { projectSlug: proj.slug };
+
+      const cardRimMat = new THREE.MeshStandardMaterial({
+        color: 0xd97706,
+        emissive: 0xf59e0b,
+        emissiveIntensity: 0.75,
+        roughness: 0.25,
+      });
+      const cardFrame = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(pos.w + 0.05, pos.h + 0.05, 0.05)),
+        new THREE.LineBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.7 })
+      );
+      card.add(cardFrame);
+      card.userData = proj?.slug ? { projectSlug: proj.slug, cardIndex: idx, cardRimMat } : { cardIndex: idx, cardRimMat };
       officeGroup.add(card);
       return card;
     });
@@ -467,7 +632,8 @@ export default function SwissLabScene({
 
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
-    const interactableBoards = boardMeshes.map((b) => b.mesh);
+    const interactableBoards = boardMeshes.map((b) => b.group);
+    let pointerDownClient = null;
 
     const pickTarget = (event) => {
       const rect = renderer.domElement.getBoundingClientRect();
@@ -486,17 +652,45 @@ export default function SwissLabScene({
       while (cur && !cur.userData?.agentId && !cur.userData?.projectSlug && !cur.userData?.departmentId) {
         cur = cur.parent;
       }
-      return cur?.userData || null;
+      if (!cur?.userData) return null;
+      return {
+        ...cur.userData,
+        clientX: event.clientX - rect.left,
+        clientY: event.clientY - rect.top,
+        stageWidth: rect.width,
+        stageHeight: rect.height,
+      };
     };
 
     const handlePointerDown = (event) => {
+      pointerDownClient = { x: event.clientX, y: event.clientY };
+    };
+
+    const handlePointerUp = (event) => {
+      if (!pointerDownClient) return;
+      const moveDist = Math.hypot(
+        event.clientX - pointerDownClient.x,
+        event.clientY - pointerDownClient.y
+      );
+      pointerDownClient = null;
+      // Ignore camera orbit drags; only trigger clicks on clean taps (< 6px)
+      if (moveDist > 6) return;
+
       const hit = pickTarget(event);
       if (hit?.agentId && callbacksRef.current.onSelectAgent) {
         callbacksRef.current.onSelectAgent(hit.agentId);
-      } else if (hit?.departmentId && callbacksRef.current.onSelectDepartment) {
-        callbacksRef.current.onSelectDepartment(hit.departmentId);
-      } else if (hit?.projectSlug && callbacksRef.current.onSelectProject) {
-        callbacksRef.current.onSelectProject(hit.projectSlug);
+      } else if (hit?.departmentId) {
+        if (callbacksRef.current.onOpenDepartmentBoard) {
+          callbacksRef.current.onOpenDepartmentBoard(hit.departmentId);
+        } else if (callbacksRef.current.onSelectDepartment) {
+          callbacksRef.current.onSelectDepartment(hit.departmentId);
+        }
+      } else if (hit?.projectSlug) {
+        if (callbacksRef.current.onOpenProjectBoard) {
+          callbacksRef.current.onOpenProjectBoard(hit.projectSlug);
+        } else if (callbacksRef.current.onSelectProject) {
+          callbacksRef.current.onSelectProject(hit.projectSlug);
+        }
       }
     };
 
@@ -504,10 +698,48 @@ export default function SwissLabScene({
       const hit = pickTarget(event);
       renderer.domElement.style.cursor = hit ? 'pointer' : 'grab';
       setHoveredAgent(hit?.agentId || null);
+
+      if (hit?.departmentId) {
+        const nextHover = {
+          type: 'dept',
+          id: hit.departmentId,
+          x: hit.clientX,
+          y: hit.clientY,
+          w: hit.stageWidth,
+          h: hit.stageHeight,
+        };
+        hoveredTargetRef.current = nextHover;
+        setHoveredBoard(nextHover);
+      } else if (hit?.projectSlug) {
+        const nextHover = {
+          type: 'project',
+          slug: hit.projectSlug,
+          x: hit.clientX,
+          y: hit.clientY,
+          w: hit.stageWidth,
+          h: hit.stageHeight,
+        };
+        hoveredTargetRef.current = nextHover;
+        setHoveredBoard(nextHover);
+      } else if (hoveredTargetRef.current) {
+        hoveredTargetRef.current = null;
+        setHoveredBoard(null);
+      }
+    };
+
+    const handlePointerLeave = () => {
+      renderer.domElement.style.cursor = 'grab';
+      setHoveredAgent(null);
+      if (hoveredTargetRef.current) {
+        hoveredTargetRef.current = null;
+        setHoveredBoard(null);
+      }
     };
 
     renderer.domElement.addEventListener('pointerdown', handlePointerDown);
+    renderer.domElement.addEventListener('pointerup', handlePointerUp);
     renderer.domElement.addEventListener('pointermove', handlePointerMove);
+    renderer.domElement.addEventListener('pointerleave', handlePointerLeave);
 
     const handleResize = () => {
       if (!container) return;
@@ -540,16 +772,23 @@ export default function SwissLabScene({
       updateBoards: (nextFeed, nextDeptId, nextProjectSlug) => {
         boardMeshes.forEach(({ id, mesh }) => {
           const oldTex = mesh.material.map;
-          mesh.material.map = makeDepartmentBoardTexture(id, nextFeed, nextDeptId === id);
+          const nextTex = makeDepartmentBoardTexture(id, nextFeed, nextDeptId === id);
+          nextTex.anisotropy = maxAnisotropy;
+          mesh.material.map = nextTex;
           mesh.material.needsUpdate = true;
           if (oldTex) oldTex.dispose();
         });
         showcaseCards.forEach((card, idx) => {
           const proj = (nextFeed?.projects || [])[idx];
           const oldTex = card.material.map;
-          card.material.map = makeShowcaseCardTexture(proj, idx, proj?.slug === nextProjectSlug);
+          const nextTex = makeShowcaseCardTexture(proj, idx, proj?.slug === nextProjectSlug);
+          nextTex.anisotropy = maxAnisotropy;
+          card.material.map = nextTex;
           card.material.needsUpdate = true;
-          card.userData = proj?.slug ? { projectSlug: proj.slug } : {};
+          card.userData = {
+            ...card.userData,
+            ...(proj?.slug ? { projectSlug: proj.slug } : { projectSlug: undefined }),
+          };
           if (oldTex) oldTex.dispose();
         });
       },
@@ -584,6 +823,43 @@ export default function SwissLabScene({
           animatingCamera = false;
         }
       }
+
+      // Pulse and amplify glowing outline on the 4 department dashboards
+      const hoveredDeptId =
+        hoveredTargetRef.current?.type === 'dept' ? hoveredTargetRef.current.id : null;
+      const hoveredProjectSlug =
+        hoveredTargetRef.current?.type === 'project' ? hoveredTargetRef.current.slug : null;
+
+      boardMeshes.forEach(({ id, group, mesh, rimMat, edgeMat, haloMat, glowLight }, idx) => {
+        const isHovered = hoveredDeptId === id;
+        const isSelected = activeDeptRef.current === id;
+        const pulse = 0.5 + 0.5 * Math.sin(t * 2.8 + idx * 1.1);
+
+        const targetScale = isHovered ? 1.045 : isSelected ? 1.02 : 1.0;
+        group.scale.x += (targetScale - group.scale.x) * 0.18;
+        group.scale.y += (targetScale - group.scale.y) * 0.18;
+        group.scale.z += (targetScale - group.scale.z) * 0.18;
+
+        rimMat.emissiveIntensity = isHovered
+          ? 2.8 + pulse * 0.5
+          : isSelected
+            ? 2.0 + pulse * 0.35
+            : 1.2 + pulse * 0.25;
+        haloMat.opacity = isHovered ? 0.88 : isSelected ? 0.65 : 0.42 + pulse * 0.1;
+        edgeMat.opacity = isHovered ? 1.0 : isSelected ? 0.92 : 0.78;
+        mesh.material.emissiveIntensity = isHovered ? 0.34 : isSelected ? 0.28 : 0.2;
+        glowLight.intensity = isHovered ? 1.35 : isSelected ? 0.85 : 0.42 + pulse * 0.12;
+      });
+
+      showcaseCards.forEach((card) => {
+        const slug = card.userData?.projectSlug;
+        const isHovered = Boolean(slug && hoveredProjectSlug === slug);
+        const isSelected = Boolean(slug && selectedProjectRef.current === slug);
+        const targetScale = isHovered ? 1.08 : isSelected ? 1.04 : 1.0;
+        card.scale.x += (targetScale - card.scale.x) * 0.18;
+        card.scale.y += (targetScale - card.scale.y) * 0.18;
+        card.material.emissiveIntensity = isHovered ? 0.36 : isSelected ? 0.26 : 0.14;
+      });
 
       agentsRef.current.forEach((agent, idx) => {
         const inst = agentInstances.get(agent.id);
@@ -639,7 +915,7 @@ export default function SwissLabScene({
 
       if (t - lastLabelSync > 0.05) {
         lastLabelSync = t;
-        setLabels(nextLabels);
+        setLabels(deoverlapLabels(nextLabels));
       }
 
       controls.update();
@@ -653,7 +929,9 @@ export default function SwissLabScene({
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', handleResize);
       renderer.domElement.removeEventListener('pointerdown', handlePointerDown);
+      renderer.domElement.removeEventListener('pointerup', handlePointerUp);
       renderer.domElement.removeEventListener('pointermove', handlePointerMove);
+      renderer.domElement.removeEventListener('pointerleave', handlePointerLeave);
       controls.dispose();
       renderer.dispose();
     };
@@ -680,6 +958,20 @@ export default function SwissLabScene({
     if (cameraCommand.type === 'reset') sceneApiRef.current.focusDepartment(activeDepartment);
   }, [cameraCommand, activeDepartment]);
 
+  const hoverDeptSummary =
+    hoveredBoard?.type === 'dept' ? getDepartmentPreviewSummary(hoveredBoard.id, feed) : null;
+  const hoverProject =
+    hoveredBoard?.type === 'project'
+      ? (feed?.projects || []).find((p) => p.slug === hoveredBoard.slug) || null
+      : null;
+
+  const hoverPosStyle = hoveredBoard
+    ? {
+        left: `${Math.min(Math.max(hoveredBoard.x + 18, 14), Math.max(14, (hoveredBoard.w || 760) - 320))}px`,
+        top: `${Math.min(Math.max(hoveredBoard.y - 24, 54), Math.max(54, (hoveredBoard.h || 540) - 240))}px`,
+      }
+    : null;
+
   return (
     <div className="viewport-stage">
       <div ref={containerRef} className="three-canvas-host" />
@@ -703,6 +995,67 @@ export default function SwissLabScene({
             </button>
           ))}
       </div>
+
+      {hoverDeptSummary && hoverPosStyle && (
+        <div
+          className="board-hover-card"
+          style={{ ...hoverPosStyle, '--hover-accent': hoverDeptSummary.accentHex }}
+          role="status"
+          aria-live="polite"
+        >
+          <div className="board-hover-head">
+            <span className="board-hover-code">
+              <span className="board-hover-dot" />
+              {hoverDeptSummary.code}
+            </span>
+            <span className={`dept-mode-badge ${hoverDeptSummary.isMock ? '' : 'is-live'}`}>
+              {hoverDeptSummary.isMock ? 'MOCK' : 'LIVE'}
+            </span>
+          </div>
+          <div className="board-hover-kpis">
+            {hoverDeptSummary.kpis.map((k) => (
+              <div key={k.label} className="board-hover-kpi">
+                <span>{k.label}</span>
+                <strong>{k.value}</strong>
+              </div>
+            ))}
+          </div>
+          <ul className="board-hover-rows">
+            {hoverDeptSummary.rows.slice(0, 3).map((r, i) => (
+              <li key={`${r.name}-${i}`}>
+                <span className="board-hover-row-name">{r.name}</span>
+                <span className="board-hover-row-metric">{r.metric}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="board-hover-cta">Кликните по стенду, чтобы открыть проекты и статистику ↗</div>
+        </div>
+      )}
+
+      {hoverProject && hoverPosStyle && (
+        <div
+          className="board-hover-card"
+          style={{ ...hoverPosStyle, '--hover-accent': '#f59e0b' }}
+          role="status"
+          aria-live="polite"
+        >
+          <div className="board-hover-head">
+            <span className="board-hover-code">
+              <span className="board-hover-dot" />
+              PROJECT SHOWCASE
+            </span>
+            <span className="badge-pill">{hoverProject.latestRelease || 'v1.0'}</span>
+          </div>
+          <div className="board-hover-proj-title">{hoverProject.name}</div>
+          <div className="board-hover-proj-desc">{hoverProject.description}</div>
+          <div className="board-hover-proj-stats mono-num">
+            <span>★ {hoverProject.stars || 0} stars</span>
+            <span>↓ {formatCompactNumber(hoverProject.downloads || 0)} dl</span>
+            <span>{hoverProject.platform || 'oss'}</span>
+          </div>
+          <div className="board-hover-cta">Кликните, чтобы открыть карточку проекта ↗</div>
+        </div>
+      )}
     </div>
   );
 }

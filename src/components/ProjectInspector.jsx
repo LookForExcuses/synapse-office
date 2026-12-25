@@ -265,6 +265,7 @@ export default function ProjectInspector({
   lastSyncSec,
   searchQuery,
   onSelectDepartment,
+  onOpenDepartmentBoard,
   onSelectAgent,
   onSelectProject,
   onAssignStation,
@@ -424,6 +425,13 @@ export default function ProjectInspector({
               ))}
             </div>
           )}
+          <button
+            type="button"
+            className="open-full-board-btn"
+            onClick={() => onOpenDepartmentBoard?.(showDeptDashboard)}
+          >
+            ⛶ OPEN FULL {DEPARTMENTS[showDeptDashboard]?.label?.toUpperCase() || 'DEPT'} DASHBOARD ↗
+          </button>
           <DepartmentDashboardPanel
             deptId={showDeptDashboard}
             feed={feed}

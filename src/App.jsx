@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import DepartmentBoardModal from './components/DepartmentBoardModal';
 import ProjectInspector from './components/ProjectInspector';
 import SwissLabScene from './components/SwissLabScene';
 import {
@@ -74,6 +75,7 @@ export default function App({ onBack } = {}) {
   const [agents, setAgents] = useState([]);
   const [selectedAgentId, setSelectedAgentId] = useState('agent_03');
   const [selectedProjectSlug, setSelectedProjectSlug] = useState(null);
+  const [boardModalDept, setBoardModalDept] = useState(null);
   const [cameraCommand, setCameraCommand] = useState(null);
   const [showLabels, setShowLabels] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -207,6 +209,26 @@ export default function App({ onBack } = {}) {
       const deptAgent = agents.find((a) => a.department === deptId);
       if (deptAgent) setSelectedAgentId(deptAgent.id);
     }
+  };
+
+  const handleOpenDepartmentBoard = (deptId) => {
+    const target = deptId && deptId !== 'all' ? deptId : 'rnd';
+    handleSelectDepartment(target);
+    setBoardModalDept(target);
+    setLogs((prev) => [
+      { ts: nowTimeLabel(), msg: `Opened ${target.toUpperCase()} interactive 3D dashboard` },
+      ...prev.slice(0, 24),
+    ]);
+  };
+
+  const handleOpenProjectBoard = (slug) => {
+    setSelectedProjectSlug(slug);
+    handleSelectDepartment('rnd');
+    setBoardModalDept('rnd');
+    setLogs((prev) => [
+      { ts: nowTimeLabel(), msg: `Inspecting project stats: ${slug}` },
+      ...prev.slice(0, 24),
+    ]);
   };
 
   const handleOwnerLoginSubmit = async (e) => {
@@ -455,6 +477,8 @@ export default function App({ onBack } = {}) {
               onSelectAgent={setSelectedAgentId}
               onSelectProject={setSelectedProjectSlug}
               onSelectDepartment={handleSelectDepartment}
+              onOpenDepartmentBoard={handleOpenDepartmentBoard}
+              onOpenProjectBoard={handleOpenProjectBoard}
               cameraCommand={cameraCommand}
             />
           </div>
@@ -473,6 +497,7 @@ export default function App({ onBack } = {}) {
           lastSyncSec={lastSyncSec}
           searchQuery={searchQuery}
           onSelectDepartment={handleSelectDepartment}
+          onOpenDepartmentBoard={handleOpenDepartmentBoard}
           onSelectAgent={setSelectedAgentId}
           onSelectProject={setSelectedProjectSlug}
           onAssignStation={handleAssignStation}
@@ -487,6 +512,26 @@ export default function App({ onBack } = {}) {
           onRebootInstance={handleRebootInstance}
         />
       </main>
+
+      <DepartmentBoardModal
+        open={Boolean(boardModalDept)}
+        deptId={boardModalDept || 'rnd'}
+        feed={feed}
+        selectedProjectSlug={selectedProjectSlug}
+        ownerState={{ isOwner: Boolean(ownerToken), syncing: syncingCollectors }}
+        onClose={() => setBoardModalDept(null)}
+        onSelectDepartment={(deptId) => {
+          setBoardModalDept(deptId);
+          handleSelectDepartment(deptId);
+        }}
+        onSelectProject={setSelectedProjectSlug}
+        onOpenOwnerModal={() => {
+          setOwnerError('');
+          setOwnerModalOpen(true);
+        }}
+        onSyncCollectors={handleSyncCollectors}
+        onLockOwner={handleLockOwner}
+      />
 
       {ownerModalOpen && (
         <div className="owner-modal-backdrop" role="dialog" aria-modal="true" aria-label="Owner Login">

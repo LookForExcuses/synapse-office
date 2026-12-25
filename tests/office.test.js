@@ -22,6 +22,10 @@ import {
   normalizeProject,
   summarizeProjects,
 } from '../src/lib/dataProvider.js';
+import {
+  DEPARTMENT_VISUALS,
+  getDepartmentPreviewSummary,
+} from '../src/lib/departmentViewModel.js';
 
 const configPath = path.resolve(process.cwd(), 'public/office.config.json');
 const sampleConfig = JSON.parse(fs.readFileSync(configPath, 'utf8'));
@@ -241,4 +245,19 @@ test('long 8-agent multi-department simulation never enters walls/desks or overl
       }
     }
   }
+});
+
+test('getDepartmentPreviewSummary produces distinct glow colors, 3 KPIs, and rows for all 4 boards', async () => {
+  const demoFeed = await loadProjectsFeed(sampleConfig);
+  const colors = new Set();
+  for (const deptId of ['rnd', 'content', 'bots', 'ops']) {
+    const summary = getDepartmentPreviewSummary(deptId, demoFeed);
+    assert.equal(summary.id, deptId);
+    assert.equal(summary.isMock, true);
+    assert.ok(DEPARTMENT_VISUALS[deptId].accentHex.startsWith('#'));
+    colors.add(summary.accentHex);
+    assert.equal(summary.kpis.length, 3);
+    assert.ok(summary.rows.length >= 2, `Expected preview rows for ${deptId}`);
+  }
+  assert.equal(colors.size, 4, 'Each department board should have its own accent glow color');
 });

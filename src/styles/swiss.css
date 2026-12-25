@@ -990,3 +990,442 @@ body,
   grid-template-columns: auto 1fr;
   gap: 8px;
 }
+
+/* Hover tooltip over 3D Department Boards */
+.board-hover-card {
+  position: absolute;
+  z-index: 25;
+  width: 304px;
+  padding: 11px 12px;
+  background: var(--paper);
+  border: 1.5px solid var(--hover-accent, var(--amber));
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.board-hover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.board-hover-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.board-hover-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--hover-accent, var(--amber));
+  box-shadow: 0 0 8px var(--hover-accent, var(--amber));
+}
+
+.dept-mode-badge {
+  padding: 2px 6px;
+  border-radius: 3px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.dept-mode-badge.is-live {
+  border-color: #16a34a;
+  color: #15803d;
+  background: rgba(22, 163, 74, 0.1);
+}
+
+.board-hover-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.board-hover-kpi {
+  padding: 5px 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--hover-accent, var(--amber));
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.board-hover-kpi span {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  color: var(--muted);
+}
+
+.board-hover-kpi strong {
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.board-hover-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.board-hover-rows li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px;
+  background: var(--surface);
+  font-size: 11px;
+}
+
+.board-hover-row-name {
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.board-hover-row-metric {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.board-hover-proj-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.board-hover-proj-desc {
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.board-hover-proj-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--ink);
+}
+
+.board-hover-cta {
+  padding-top: 5px;
+  border-top: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--hover-accent, var(--amber));
+}
+
+.open-full-board-btn {
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid var(--amber);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+}
+
+.open-full-board-btn:hover {
+  background: var(--surface-hover);
+}
+
+/* Department Interactive Drill-Down Modal */
+.dept-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background: rgba(17, 17, 16, 0.62);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.dept-modal-card {
+  width: 100%;
+  max-width: 920px;
+  max-height: 88vh;
+  background: var(--paper);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.34);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+.dept-modal-accent-bar {
+  height: 4px;
+  width: 100%;
+  background: var(--dept-accent, var(--amber));
+  box-shadow: 0 0 14px var(--dept-accent, var(--amber));
+}
+
+.dept-modal-header {
+  padding: 16px 22px 12px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.dept-modal-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.dept-color-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--dept-accent, var(--amber));
+  box-shadow: 0 0 10px var(--dept-accent, var(--amber));
+}
+
+.dept-modal-title {
+  margin: 5px 0 3px;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+
+.dept-modal-sub {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.dept-modal-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.dept-unlock-btn {
+  min-height: 30px;
+  padding: 0 12px;
+  font-size: 10.5px;
+  border: none;
+  cursor: pointer;
+}
+
+.dept-close-btn {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.dept-close-btn:hover {
+  background: var(--surface);
+}
+
+.dept-modal-tabs {
+  padding: 10px 22px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dept-modal-tab {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.dept-modal-tab.is-active {
+  border-color: var(--tab-accent, var(--amber));
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--tab-accent, var(--amber));
+}
+
+.dept-tab-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tab-accent, var(--amber));
+}
+
+.dept-modal-kpis {
+  padding: 14px 22px 10px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.dept-modal-kpi-box {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--dept-accent, var(--amber));
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dept-modal-kpi-box span {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.dept-modal-kpi-box strong {
+  font-size: 20px;
+  color: var(--ink);
+}
+
+.dept-modal-focus-project {
+  margin: 0 22px 10px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--dept-accent, var(--amber));
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dept-modal-focus-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.dept-modal-focus-head h3 {
+  margin: 4px 0 0;
+  font-size: 16px;
+  color: var(--ink);
+}
+
+.dept-modal-focus-links {
+  display: flex;
+  gap: 8px;
+}
+
+.dept-focus-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 11px;
+  color: var(--ink);
+}
+
+.dept-modal-body {
+  padding: 6px 22px 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dept-modal-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dept-modal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.dept-project-card {
+  padding: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.dept-project-card.is-selected {
+  border-color: var(--dept-accent, var(--amber));
+  background: var(--paper);
+}
+
+.dept-project-desc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.dept-project-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--ink);
+}
+
+.dept-project-actions {
+  margin-top: 2px;
+  display: flex;
+  gap: 12px;
+}
+
+@media (max-width: 720px) {
+  .dept-modal-kpis,
+  .dept-modal-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dept-modal-header {
+    flex-direction: column;
+  }
+}
