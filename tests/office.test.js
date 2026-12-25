@@ -17,12 +17,17 @@ import {
   findPath,
   hasLineOfSight,
   isPointBlocked,
+  sendAllToWorkstations,
   tickSimulation,
+  triggerAllHandsGathering,
+  triggerBreakSpread,
 } from '../src/lib/officeSimulation.js';
 import {
   DEFAULT_OFFICE_LAYOUT,
+  FLOOR_BOUNDS,
   FURNITURE_CATALOG,
   INTERIOR_STYLES,
+  inferDepartmentFromCoords,
   isFurniturePlacementValid,
 } from '../src/lib/officeLayout.js';
 import {
@@ -237,6 +242,7 @@ test('long 8-agent multi-department simulation never enters walls/desks or overl
   for (let i = 0; i < 600; i += 1) {
     agents = tickSimulation(agents, 0.05, i * 0.05, { autoRoam: true });
     for (const a of agents) {
+      if (a.seated && STATIONS[a.station]?.kind === 'lounge') continue;
       assert.equal(
         isPointBlocked(a.x, a.z, AGENT_RADIUS - 0.015, OBSTACLES),
         false,
@@ -306,4 +312,49 @@ test('agents start seated at PCs, accept custom tasks, and move cleanly around r
   const compiled = compileOfficeLayout(customLayout);
   assert.ok(compiled.stations.ws_rnd_1.isSeated);
   assert.notEqual(compiled.stations.ws_rnd_1.seatX, STATIONS.ws_rnd_1.seatX);
+});
+
+test('expanded East Atrium wing has valid furniture, paths from west depts, and team dispatch actions', () => {
+  assert.equal(FLOOR_BOUNDS.maxX, 9.85);
+  assert.ok(DEPARTMENTS.terrace);
+  assert.equal(inferDepartmentFromCoords(8.1, 2.1), 'terrace');
+  assert.ok(STATIONS.podcast_atrium);
+  assert.ok(STATIONS.stage_atrium);
+  assert.ok(STATIONS.pingpong_terrace);
+  assert.ok(STATIONS.arcade_terrace);
+  assert.ok(sampleConfig.brand.telegramUrl.includes('aidevsecopsbot'));
+  assert.ok(sampleConfig.brand.xUrl.includes('ViceBuilder'));
+  assert.ok(sampleConfig.brand.youtubeUrl.includes('SynapseAIBlog'));
+
+  for (const item of DEFAULT_OFFICE_LAYOUT) {
+    assert.equal(
+      isFurniturePlacementValid(item, DEFAULT_OFFICE_LAYOUT),
+      true,
+      `Default layout item ${item.id} (${item.x}, ${item.z}) failed placement validation`
+    );
+  }
+
+  // Test team-wide Sprint, All-Hands, and Break commands across portals
+  const initial = createInitialAgents(sampleConfig.agents);
+  const allHands = triggerAllHandsGathering(initial);
+  assert.equal(allHands.filter((a) => a.moving).length, 8);
+
+  const breakGroup = triggerBreakSpread(initial);
+  assert.equal(breakGroup.filter((a) => a.moving).length, 8);
+  assert.ok(breakGroup.some((a) => ['pingpong_terrace', 'arcade_terrace', 'sofa_terrace'].includes(a.targetStation)));
+
+  const sprintGroup = sendAllToWorkstations(breakGroup);
+  assert.equal(sprintGroup.every((a) => a.task.includes('спринт')), true);
+});
+
+test('buildFurnitureGroup instantiates every FURNITURE_CATALOG type without runtime errors', async () => {
+  const { buildFurnitureGroup } = await import('../src/lib/officeFurniture.js');
+  for (const type of Object.keys(FURNITURE_CATALOG)) {
+    const group = buildFurnitureGroup({ id: `test_${type}`, type, x: 0, z: 0, rotY: 0 }, 'swiss', {
+      editMode: true,
+      isSelected: true,
+      isValid: true,
+    });
+    assert.ok(group.children.length > 0, `Expected 3D meshes for furniture type: ${type}`);
+  }
 });

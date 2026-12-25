@@ -158,21 +158,29 @@ def build_office_room():
     pot_white = make_mat("WhitePot", (0.90, 0.89, 0.86), roughness=0.55)
     leather_dark = make_mat("LeatherDark", (0.16, 0.16, 0.16), roughness=0.52)
 
-    # 1. Master Concrete Floor Slab (12.4m x 12.4m, top at y=0)
-    add_box("FloorSlab", (12.4, 0.36, 12.4), (0.0, -0.18, 0.0), concrete_floor, bevel=0.025)
+    terrace_deck = make_mat("TerraceDeck", (0.76, 0.67, 0.56), roughness=0.68, metallic=0.02)
 
-    # Subtle steel floor zone inlays marking the 4 departments & central walkways
+    # 1. Master Concrete Floor Slab (16.6m x 12.4m, x: -6.2 .. +10.4, top at y=0)
+    add_box("FloorSlab", (16.6, 0.36, 12.4), (2.1, -0.18, 0.0), concrete_floor, bevel=0.025)
+
+    # Subtle steel floor zone inlays marking the 4 main departments
     add_box("FloorGridX", (12.1, 0.008, 0.045), (0.0, 0.004, 0.0), dark_steel, bevel=0.002)
     add_box("FloorGridZ", (0.045, 0.008, 12.1), (0.0, 0.004, 0.0), dark_steel, bevel=0.002)
+    add_box("FloorGridAtrium", (0.055, 0.008, 12.1), (6.08, 0.004, 0.0), dark_steel, bevel=0.002)
+
+    # Architectural warm wood-stone terrace inlay in East Atrium (x: 6.22 .. 10.18)
+    add_box("TerraceDeckInlay", (3.96, 0.012, 11.76), (8.20, 0.006, 0.0), terrace_deck, bevel=0.004)
 
     # 2. Outer Architectural Concrete Walls (West x=-6.08, North z=-6.08)
     add_box("OuterLeftWall", (0.24, 2.92, 12.4), (-6.08, 1.46, 0.0), concrete_wall, bevel=0.02)
 
-    # Back wall with two architectural recessed showcase bays:
-    # R&D bay (x: -4.9 .. -0.9), Content showcase bay (x: +0.9 .. +5.5)
+    # Back wall with two architectural recessed showcase bays + Atrium continuation:
+    # R&D bay (x: -4.9 .. -0.9), Content showcase bay (x: +0.9 .. +5.5), Atrium wall (x: +6.1 .. +10.4)
     add_box("BackWallLeft", (1.20, 2.92, 0.24), (-5.50, 1.46, -6.08), concrete_wall, bevel=0.018)
     add_box("BackWallCenter", (1.80, 2.92, 0.24), (0.0, 1.46, -6.08), concrete_wall, bevel=0.018)
     add_box("BackWallRight", (0.70, 2.92, 0.24), (5.85, 1.46, -6.08), concrete_wall, bevel=0.018)
+    add_box("BackWallAtrium", (4.24, 2.92, 0.24), (8.28, 1.46, -6.08), concrete_wall, bevel=0.018)
+    add_box("AtriumWallAccent", (3.10, 0.05, 0.03), (8.25, 2.38, -5.94), amber_led, bevel=0.006)
 
     # R&D Niche
     add_box("RndWallBottom", (4.0, 0.62, 0.24), (-2.90, 0.31, -6.08), concrete_wall, bevel=0.015)
@@ -226,6 +234,24 @@ def build_office_room():
     # East front plinth x: +3.55 .. +5.95 (len 2.40, center +4.75)
     add_box("InnerWE_EastLow", (2.40, 0.88, 0.20), (4.75, 0.44, 0.0), concrete_wall, bevel=0.014)
     add_box("InnerWE_EastGlass", (2.34, 0.45, 0.03), (4.75, 1.10, 0.0), glass_mat, bevel=0.003)
+
+    # 3b. East Atrium / Terrace Divider (x = 6.08) with 2 wide 1.8m portals
+    add_box("AtriumWall_North", (0.20, 2.18, 2.31), (6.08, 1.09, -4.805), concrete_wall, bevel=0.015)
+    add_portal_frame("Portal_Atrium_N", 6.08, -2.75, 1.80, is_z_axis=True)
+    add_box("AtriumWall_MidBase", (0.20, 0.72, 3.40), (6.08, 0.36, -0.15), concrete_wall, bevel=0.014)
+    add_box("AtriumWall_MidGlass", (0.03, 1.40, 3.32), (6.08, 1.42, -0.15), glass_mat, bevel=0.003)
+    add_box("AtriumWall_MidRail", (0.08, 0.05, 3.40), (6.08, 2.14, -0.15), dark_steel, bevel=0.004)
+    add_portal_frame("Portal_Atrium_S", 6.08, 2.45, 1.80, is_z_axis=True)
+    add_box("AtriumWall_FrontLow", (0.20, 0.88, 2.60), (6.08, 0.44, 4.65), concrete_wall, bevel=0.014)
+    add_box("AtriumWall_FrontGlass", (0.03, 0.45, 2.54), (6.08, 1.10, 4.65), glass_mat, bevel=0.003)
+
+    # 3c. East Pavilion Architectural Steel Columns & Pergola Canopy (x = 6.18 .. 10.22)
+    for col_z in (-5.92, -2.0, 2.0, 5.92):
+        add_box(f"AtriumCol_{col_z}", (0.14, 2.90, 0.14), (10.22, 1.45, col_z), dark_steel, bevel=0.008)
+    add_box("AtriumPergolaEdge", (0.14, 0.14, 12.10), (10.22, 2.86, 0.0), dark_steel, bevel=0.008)
+    for beam_z in (-5.92, -3.96, -2.0, 0.0, 2.0, 3.96, 5.92):
+        add_box(f"AtriumBeam_{beam_z}", (4.16, 0.10, 0.09), (8.18, 2.86, beam_z), dark_steel, bevel=0.005)
+    add_box("AtriumCanopyGlass", (3.92, 0.025, 11.70), (8.18, 2.92, 0.0), glass_mat, bevel=0.002)
 
     # 4. DEPT 1 (NW: R&D / OSS) - Cantilever architectural stairs (all furniture is dynamic & editable in 3D!)
     for i in range(6):

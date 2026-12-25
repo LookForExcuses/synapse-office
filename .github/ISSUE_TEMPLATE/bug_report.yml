@@ -1,0 +1,17 @@
+name: Bug Report
+description: Сообщить об ошибке в 3D-сцене, навигации или интеграции с дашбордом
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Что пошло не так?
+      description: Кратко опишите проблему и шаги воспроизведения.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Окружение
+      description: ОС, браузер, включён ли WebGL / владелец-режим?
+      placeholder: "macOS 15, Chrome 132, Local / Vercel"

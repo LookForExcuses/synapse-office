@@ -370,14 +370,14 @@ export default function SwissLabScene({
     scene.add(hemi);
 
     const sun = new THREE.DirectionalLight(0xfff9ef, palette.sunIntensity);
-    sun.position.set(-11.5, 16.5, 7.5);
+    sun.position.set(-10.5, 17.5, 8.5);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.bias = -0.0005;
-    sun.shadow.camera.left = -12;
-    sun.shadow.camera.right = 12;
-    sun.shadow.camera.top = 12;
-    sun.shadow.camera.bottom = -12;
+    sun.shadow.camera.left = -14;
+    sun.shadow.camera.right = 16;
+    sun.shadow.camera.top = 14;
+    sun.shadow.camera.bottom = -14;
     scene.add(sun);
 
     const coveRnd = new THREE.PointLight(palette.nicheTint, 2.2, 6.5);
@@ -387,6 +387,14 @@ export default function SwissLabScene({
     const coveContent = new THREE.PointLight(palette.nicheTint, 2.2, 6.5);
     coveContent.position.set(3.2, 1.55, -5.0);
     scene.add(coveContent);
+
+    const coveAtriumNorth = new THREE.PointLight(palette.nicheTint, 1.9, 7.5);
+    coveAtriumNorth.position.set(8.2, 2.1, -3.5);
+    scene.add(coveAtriumNorth);
+
+    const coveAtriumSouth = new THREE.PointLight(palette.nicheTint, 1.8, 7.5);
+    coveAtriumSouth.position.set(8.2, 2.1, 2.5);
+    scene.add(coveAtriumSouth);
 
     const studioGround = new THREE.Mesh(
       new THREE.PlaneGeometry(60, 60),
@@ -1074,10 +1082,29 @@ export default function SwissLabScene({
           if (RightLeg) RightLeg.rotation.x = 0;
           if (LeftKnee) LeftKnee.rotation.x = 0;
           if (RightKnee) RightKnee.rotation.x = 0;
-          if (RightArm) RightArm.rotation.x = (pivots.RightArm_baseRotX || -0.35) + Math.sin(t * 2.5 + idx) * 0.14;
-          if (Head) {
-            Head.rotation.y = Math.sin(t * 1.1 + idx) * 0.18;
-            Head.rotation.x = 0;
+          const stKey = String(agent.station || '');
+          if (stKey.includes('pingpong') || stKey.includes('arcade')) {
+            // Energetic game-break rally motion
+            if (RightArm) RightArm.rotation.x = -0.85 + Math.sin(t * 7.2 + idx) * 0.42;
+            if (LeftArm) LeftArm.rotation.x = -0.55 + Math.cos(t * 5.4 + idx) * 0.25;
+            if (Head) {
+              Head.rotation.y = Math.sin(t * 4.2 + idx) * 0.28;
+              Head.rotation.x = 0.06;
+            }
+          } else if (stKey.includes('stage')) {
+            // Presentation gesture at Atrium Demo Stage
+            if (RightArm) RightArm.rotation.x = -0.78 + Math.sin(t * 3.4 + idx) * 0.30;
+            if (LeftArm) LeftArm.rotation.x = -0.40 + Math.cos(t * 2.2 + idx) * 0.14;
+            if (Head) {
+              Head.rotation.y = Math.sin(t * 1.4 + idx) * 0.32;
+              Head.rotation.x = -0.04;
+            }
+          } else {
+            if (RightArm) RightArm.rotation.x = (pivots.RightArm_baseRotX || -0.35) + Math.sin(t * 2.5 + idx) * 0.14;
+            if (Head) {
+              Head.rotation.y = Math.sin(t * 1.1 + idx) * 0.18;
+              Head.rotation.x = 0;
+            }
           }
         } else {
           if (LeftLeg) LeftLeg.rotation.x = 0;
@@ -1090,7 +1117,8 @@ export default function SwissLabScene({
           }
         }
 
-        if (showLabelsRef.current || isSelected) {
+        const showActiveBubble = Boolean(agent.taskAssignedByUser);
+        if (showLabelsRef.current || isSelected || showActiveBubble) {
           projected.set(agent.x, agent.seated ? 1.46 : 1.72, agent.z).project(camera);
           if (projected.z < 1) {
             nextLabels.push({
@@ -1099,6 +1127,7 @@ export default function SwissLabScene({
               stateText: agent.statusText || agent.state.toUpperCase(),
               accent: agent.accent,
               selected: isSelected,
+              activeBubble: showActiveBubble,
               x: (projected.x * 0.5 + 0.5) * w,
               y: (-projected.y * 0.5 + 0.5) * h,
             });
@@ -1179,7 +1208,7 @@ export default function SwissLabScene({
       <div ref={containerRef} className="three-canvas-host" />
       <div className="agent-overlay-layer" aria-hidden="true">
         {labels
-          .filter((item) => showLabels || item.id === hoveredAgent || item.selected)
+          .filter((item) => showLabels || item.id === hoveredAgent || item.selected || item.activeBubble)
           .map((item) => (
             <button
               key={item.id}

@@ -1,23 +1,27 @@
 # SETUP_FOR_AGENTS.md — Инструкция для AI-агентов
 
-Если пользователь попросил вас (Claude Code, Codex CLI, Gemini CLI, Antigravity) развернуть ему такой же 3D-офис и витрину проектов:
+Если пользователь попросил вас (**Claude Code**, **Codex CLI**, **Gemini CLI**, **Antigravity**) развернуть и кастомизировать такой же 3D-офис:
 
 ## Шаг 1. Клонирование и проверка
 1. Установите зависимости: `npm install`.
-2. Прогоните тесты и сборку: `npm test && npm run build`.
+2. Прогоните автотесты и сборку: `npm test && npm run build`.
 
 ## Шаг 2. Настройка `public/office.config.json`
-Спросите у пользователя 3 вещи:
+Спросите у пользователя:
 1. Его **GitHub username** (`dataSource.githubUsername`).
-2. Ссылку на **Telegram / контакт** (`brand.telegramUrl`, `brand.telegramLabel`).
-3. Есть ли у него свой backend со списком проектов (`dataSource.synapseDashboardUrl`), либо использовать `mode: "github"` (работает без ключей через публичный GitHub REST API) или `mode: "demo"`.
+2. Ссылки на соцсети и воронку (`brand.homeUrl`, `brand.telegramUrl`, `brand.xUrl`, `brand.youtubeUrl`, `brand.repoUrl`).
+3. Источник данных:
+   - `mode: "demo"` + `synapseApiUrl` — безопасный публичный режим по умолчанию + разблокировка реальной статистики через `POST /api/owner/login` и `GET /api/owner/office`.
+   - либо `mode: "github"` для отображения публичных GitHub-репозиториев без сервера.
 
-Обновите `public/office.config.json` этими значениями и при необходимости переименуйте 4 агентов под реальный стек пользователя.
+При необходимости адаптируйте 8 агентов в массиве `agents` (их начальные станции `ws_rnd_1` .. `ws_ops_2` соответствуют столам из `DEFAULT_OFFICE_LAYOUT` в `src/lib/officeLayout.js`).
 
-## Шаг 3. Подключение реальных локальных агентов (опционально)
-- Публичный сайт работает **в режиме только чтения** (гости не могут тратить токены владельца).
-- Для показа живых статусов ваших агентов используйте Worker-эндпоинт `/api/metrics/heartbeat` или добавьте публичный JSON-эндпоинт с агрегированными безопасными статусами (`typing`, `walking`, `inspecting`, `collab`, `idle`) без секретов и локальных путей.
+## Шаг 3. Планировка и собственные 3D-объекты
+- Планировка по умолчанию описана в `src/lib/officeLayout.js` (`DEFAULT_OFFICE_LAYOUT`, 5 зон включая Восточный Атриум).
+- Новую мебель добавляйте в `FURNITURE_CATALOG` (`src/lib/officeLayout.js`) и её Three.js-геометрию в `buildFurnitureGroup` (`src/lib/officeFurniture.js`).
+- Архитектуру здания и 3D-персонажей можно перегенерировать через Blender:
+  `/Applications/Blender.app/Contents/MacOS/Blender --background --python scripts/generate_models.py`
 
-## Шаг 4. Деплой
+## Шаг 4. Деплой и проверка
 - **Vercel / Cloudflare Pages:** команда сборки `npm run build`, выходная папка `dist`.
-- Проверьте, что после деплоя открывается 3D-сцена, переключается тема Light/Dark и работает Demo Sandbox.
+- После деплоя проверьте 0 консольных ошибок, навигацию по 5 зонам, работу перестановки мебели и автотесты `npm test`.

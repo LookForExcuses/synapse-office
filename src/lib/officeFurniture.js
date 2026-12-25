@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { FURNITURE_CATALOG, INTERIOR_STYLES, getRotatedBoxSize } from './officeLayout';
+import { FURNITURE_CATALOG, INTERIOR_STYLES, getRotatedBoxSize } from './officeLayout.js';
 
 let cachedScreenTex = null;
 let cachedWhiteboardTex = null;
 
 function getMonitorScreenTexture() {
-  if (cachedScreenTex) return cachedScreenTex;
+  if (cachedScreenTex || typeof document === 'undefined') return cachedScreenTex;
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = 144;
@@ -37,7 +37,7 @@ function getMonitorScreenTexture() {
 }
 
 function getWhiteboardTexture() {
-  if (cachedWhiteboardTex) return cachedWhiteboardTex;
+  if (cachedWhiteboardTex || typeof document === 'undefined') return cachedWhiteboardTex;
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = 160;
@@ -279,6 +279,87 @@ export function buildFurnitureGroup(item, styleId = 'swiss', options = {}) {
       emissiveIntensity: 1.5,
     }));
     glow.rotation.set(0.28, -0.55, 0);
+  } else if (item.type === 'podcast_booth') {
+    // Podcast / Live Stream Studio Desk + Dual Boom Mics + Mixer + Ergonomic Chair + ON AIR Neon
+    addBox(group, 1.46, 0.045, 0.78, 0, 0.74, 0, deskMat);
+    addBox(group, 0.05, 0.72, 0.64, -0.66, 0.36, 0, metalMat);
+    addBox(group, 0.05, 0.72, 0.64, 0.66, 0.36, 0, metalMat);
+    addBox(group, 1.40, 0.36, 0.06, 0, 0.94, -0.34, darkMat);
+    // Glowing red ON AIR sign mounted on studio backdrop
+    const onAirMat = new THREE.MeshStandardMaterial({
+      color: 0xef4444,
+      emissive: 0xef4444,
+      emissiveIntensity: 1.9,
+      roughness: 0.2,
+    });
+    addBox(group, 0.44, 0.14, 0.05, 0, 1.24, -0.33, darkMat);
+    addBox(group, 0.38, 0.09, 0.02, 0, 1.24, -0.30, onAirMat);
+    // Mixer console & acoustic foam pads
+    addBox(group, 0.36, 0.05, 0.24, 0, 0.78, 0.05, darkMat);
+    addBox(group, 0.10, 0.015, 0.14, -0.08, 0.81, 0.06, accentMat);
+    addBox(group, 0.10, 0.015, 0.14, 0.08, 0.81, 0.06, new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x38bdf8,
+      emissiveIntensity: 1.2,
+    }));
+    // Boom arms & condenser mics
+    for (const mx of [-0.42, 0.42]) {
+      addCyl(group, 0.015, 0.018, 0.38, mx, 0.93, -0.18, metalMat, 8);
+      addBox(group, 0.025, 0.025, 0.26, mx * 0.85, 1.09, -0.04, darkMat);
+      addCyl(group, 0.035, 0.035, 0.11, mx * 0.80, 1.05, 0.08, metalMat, 12);
+    }
+    buildErgonomicChair(group, 0, 0.65, 0, seatMat, metalMat);
+  } else if (item.type === 'demo_stage') {
+    // Architectural Pitch / Demo Stage + Glowing Presentation Display + Lectern
+    addBox(group, 1.48, 0.10, 0.92, 0, 0.05, 0, darkMat);
+    addBox(group, 1.40, 0.02, 0.84, 0, 0.11, 0, deskMat);
+    addBox(group, 1.38, 0.015, 0.04, 0, 0.125, 0.39, accentMat);
+    // Vertical glowing telemetry backdrop behind lectern
+    addBox(group, 1.30, 1.34, 0.08, 0, 0.82, -0.34, darkMat);
+    addBox(group, 1.20, 0.78, 0.02, 0, 1.02, -0.29, screenMat);
+    // Sleek angled lectern
+    addBox(group, 0.44, 0.88, 0.28, -0.24, 0.54, 0.10, metalMat);
+    addBox(group, 0.48, 0.04, 0.34, -0.24, 1.00, 0.10, darkMat);
+  } else if (item.type === 'pingpong_table') {
+    // Pro Slate-Blue Ping-Pong Table with crisp court lines, net & 2 paddles
+    const courtMat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.42 });
+    addBox(group, 1.62, 0.05, 0.92, 0, 0.74, 0, courtMat);
+    addBox(group, 1.58, 0.008, 0.018, 0, 0.77, 0.43, whiteMat);
+    addBox(group, 1.58, 0.008, 0.018, 0, 0.77, -0.43, whiteMat);
+    addBox(group, 0.018, 0.008, 0.88, -0.78, 0.77, 0, whiteMat);
+    addBox(group, 0.018, 0.008, 0.88, 0.78, 0.77, 0, whiteMat);
+    addBox(group, 1.56, 0.008, 0.012, 0, 0.77, 0, whiteMat);
+    // Legs
+    for (const [lx, lz] of [[-0.64, -0.34], [0.64, -0.34], [-0.64, 0.34], [0.64, 0.34]]) {
+      addBox(group, 0.05, 0.72, 0.05, lx, 0.36, lz, darkMat);
+    }
+    // Center Net & posts
+    addBox(group, 0.025, 0.14, 0.96, 0, 0.83, 0, metalMat);
+    // 2 Paddles & ping-pong ball
+    addCyl(group, 0.075, 0.075, 0.016, -0.52, 0.775, 0.16, accentMat, 14);
+    addCyl(group, 0.075, 0.075, 0.016, 0.50, 0.775, -0.14, darkMat, 14);
+  } else if (item.type === 'arcade_kiosk') {
+    // Sleek Retro Arcade / AI Kiosk Cabinet with glowing screen & joystick
+    addBox(group, 0.68, 1.62, 0.58, 0, 0.81, -0.02, darkMat);
+    addBox(group, 0.72, 0.14, 0.44, 0, 0.92, 0.12, metalMat);
+    const arcadeScreenMat = new THREE.MeshStandardMaterial({
+      color: 0x0f172a,
+      emissive: 0x38bdf8,
+      emissiveIntensity: 1.1,
+      roughness: 0.2,
+    });
+    const marqueeMat = new THREE.MeshStandardMaterial({
+      color: style.accent,
+      emissive: style.accent,
+      emissiveIntensity: 1.8,
+      roughness: 0.2,
+    });
+    addBox(group, 0.58, 0.46, 0.03, 0, 1.24, 0.25, arcadeScreenMat);
+    addBox(group, 0.60, 0.14, 0.04, 0, 1.56, 0.28, marqueeMat);
+    // Joystick & neon buttons
+    addCyl(group, 0.018, 0.018, 0.08, -0.12, 1.02, 0.24, metalMat, 10);
+    addCyl(group, 0.028, 0.028, 0.02, 0.08, 1.00, 0.24, marqueeMat, 10);
+    addCyl(group, 0.028, 0.028, 0.02, 0.18, 1.00, 0.22, arcadeScreenMat, 10);
   } else if (item.type === 'plant') {
     const leafMat = new THREE.MeshStandardMaterial({ color: 0x2f6b3b, roughness: 0.65 });
     addBox(group, 0.48, 0.38, 0.48, 0, 0.19, 0, whiteMat);

@@ -26,11 +26,15 @@ import {
   assignAgentTask,
   buildNavGrid,
   createInitialAgents,
+  sendAllToWorkstations,
   syncAgentsToUpdatedLayout,
   tickSimulation,
+  triggerAllHandsGathering,
+  triggerBreakSpread,
 } from './lib/officeSimulation';
+import { officeAudio } from './lib/officeAudio';
 
-const STORAGE_LAYOUT_KEY = 'synapse_office_layout_v1';
+const STORAGE_LAYOUT_KEY = 'synapse_office_layout_v2';
 const STORAGE_STYLE_KEY = 'synapse_office_style_v1';
 
 function loadSavedLayout() {
@@ -121,10 +125,34 @@ export default function App({ onBack } = {}) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [lastSyncSec, setLastSyncSec] = useState(0);
+  const [soundEnabled, setSoundEnabled] = useState(false);
+  const [sprintState, setSprintState] = useState({ active: false, secondsLeft: 25 * 60 });
   const [scenarioState, setScenarioState] = useState({ running: false, activeId: null });
   const [logs, setLogs] = useState([
-    { ts: nowTimeLabel(), msg: 'Современный 4-отдельный офис готов (демо-режим)' },
+    { ts: nowTimeLabel(), msg: 'Расширенный 5-зонный кампус готов (демо-режим)' },
   ]);
+
+  useEffect(() => {
+    if (!sprintState.active) return undefined;
+    const id = window.setInterval(() => {
+      setSprintState((prev) => {
+        if (!prev.active) return prev;
+        if (prev.secondsLeft <= 1) {
+          setAgents((curr) => triggerBreakSpread(curr, layoutEnvRef.current));
+          officeAudio.playChime('sprint');
+          setLogs((l) => [
+            { ts: nowTimeLabel(), msg: 'Фокус-спринт завершён — команда ушла на перерыв в Атриум' },
+            ...l.slice(0, 24),
+          ]);
+          return { active: false, secondsLeft: 25 * 60 };
+        }
+        return { ...prev, secondsLeft: prev.secondsLeft - 1 };
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [sprintState.active]);
+
+  useEffect(() => () => officeAudio.stopAmbient(), []);
 
   const compiledLayout = useMemo(() => compileOfficeLayout(layoutItems), [layoutItems]);
   const navGrid = useMemo(() => buildNavGrid(compiledLayout.obstacles), [compiledLayout.obstacles]);
@@ -308,11 +336,12 @@ export default function App({ onBack } = {}) {
   };
 
   const handleOpenDepartmentBoard = (deptId) => {
-    const target = deptId && deptId !== 'all' ? deptId : 'rnd';
+    const target = deptId && deptId !== 'all' && deptId !== 'terrace' ? deptId : 'rnd';
     handleSelectDepartment(target);
     setBoardModalDept(target);
+    officeAudio.playChime('board');
     setLogs((prev) => [
-      { ts: nowTimeLabel(), msg: `Opened ${target.toUpperCase()} interactive 3D dashboard` },
+      { ts: nowTimeLabel(), msg: `Открыт интерактивный дашборд ${target.toUpperCase()}` },
       ...prev.slice(0, 24),
     ]);
   };
@@ -399,6 +428,7 @@ export default function App({ onBack } = {}) {
           : a
       )
     );
+    officeAudio.playChime('action');
     setLogs((prev) => [
       {
         ts: nowTimeLabel(),
@@ -519,10 +549,65 @@ export default function App({ onBack } = {}) {
     setLogs((prev) => [{ ts: nowTimeLabel(), msg: 'Экспортирован JSON-снимок офиса' }, ...prev.slice(0, 24)]);
   };
 
+  const handleToggleSound = () => {
+    const next = officeAudio.setEnabled(!soundEnabled);
+    setSoundEnabled(next);
+    setLogs((prev) => [
+      { ts: nowTimeLabel(), msg: next ? 'Звук и фокус-эмбиент включены' : 'Звук выключен' },
+      ...prev.slice(0, 24),
+    ]);
+  };
+
+  const handleStartSprint = () => {
+    if (sprintState.active) {
+      setSprintState({ active: false, secondsLeft: 25 * 60 });
+      setLogs((prev) => [{ ts: nowTimeLabel(), msg: 'Фокус-спринт остановлен' }, ...prev.slice(0, 24)]);
+      return;
+    }
+    scenarioTimersRef.current.forEach(clearTimeout);
+    scenarioRunningRef.current = false;
+    setScenarioState({ running: false, activeId: null });
+    setAgents((prev) => sendAllToWorkstations(prev, layoutEnvRef.current));
+    setSprintState({ active: true, secondsLeft: 25 * 60 });
+    officeAudio.playChime('sprint');
+    setLogs((prev) => [
+      { ts: nowTimeLabel(), msg: 'Запущен Фокус-спринт 25:00 — вся команда за ПК' },
+      ...prev.slice(0, 24),
+    ]);
+  };
+
+  const handleTriggerBreak = () => {
+    scenarioTimersRef.current.forEach(clearTimeout);
+    scenarioRunningRef.current = false;
+    setScenarioState({ running: false, activeId: null });
+    setSprintState({ active: false, secondsLeft: 25 * 60 });
+    setAgents((prev) => triggerBreakSpread(prev, layoutEnvRef.current));
+    setActiveDepartment('terrace');
+    officeAudio.playChime('action');
+    setLogs((prev) => [
+      { ts: nowTimeLabel(), msg: 'Перерыв: агенты пошли в пинг-понг, аркаду и кофе-бар Атриума' },
+      ...prev.slice(0, 24),
+    ]);
+  };
+
+  const handleAllHands = () => {
+    scenarioTimersRef.current.forEach(clearTimeout);
+    scenarioRunningRef.current = false;
+    setScenarioState({ running: false, activeId: null });
+    setAgents((prev) => triggerAllHandsGathering(prev, layoutEnvRef.current));
+    setActiveDepartment('terrace');
+    officeAudio.playChime('board');
+    setLogs((prev) => [
+      { ts: nowTimeLabel(), msg: 'Созван общий Demo-синк в Атриуме и переговорной' },
+      ...prev.slice(0, 24),
+    ]);
+  };
+
   const handleRebootInstance = () => {
     scenarioTimersRef.current.forEach(clearTimeout);
     scenarioRunningRef.current = false;
     setScenarioState({ running: false, activeId: null });
+    setSprintState({ active: false, secondsLeft: 25 * 60 });
     setActiveDepartment('all');
     if (config?.agents) setAgents(createInitialAgents(config.agents, layoutEnvRef.current));
     setCameraCommand({ type: 'reset', ts: Date.now() });
@@ -530,18 +615,25 @@ export default function App({ onBack } = {}) {
     setLogs((prev) => [{ ts: nowTimeLabel(), msg: 'Офис перезапущен' }, ...prev.slice(0, 24)]);
   };
 
+  const sprintLabel = sprintState.active
+    ? `${String(Math.floor(sprintState.secondsLeft / 60)).padStart(2, '0')}:${String(sprintState.secondsLeft % 60).padStart(2, '0')}`
+    : '25:00';
+
   return (
     <div className="app-shell">
       <header className="top-bar">
         <div className="brand-group">
-          <span className="brand-mark" aria-hidden="true" />
           {onBack ? (
-            <button type="button" className="brand-home-btn" onClick={onBack}>
-              <span className="brand-title">{config?.brand?.title || 'labnotes.xyz'}</span>
+            <button type="button" className="back-home-btn" onClick={onBack}>
+              ← НА ГЛАВНУЮ
             </button>
           ) : (
-            <span className="brand-title">{config?.brand?.title || 'labnotes.xyz'}</span>
+            <a href={config?.brand?.homeUrl || 'https://labsnotes.xyz'} className="back-home-btn">
+              ← НА ГЛАВНУЮ
+            </a>
           )}
+          <span className="brand-mark" aria-hidden="true" />
+          <span className="brand-title">{config?.brand?.title || 'labnotes.xyz'}</span>
           <span className="brand-sep">/</span>
           <span className="brand-sub">{config?.brand?.subtitle || 'office'}</span>
         </div>
@@ -560,18 +652,56 @@ export default function App({ onBack } = {}) {
         </nav>
 
         <div className="top-actions">
+          <div className="header-socials" aria-label="Соцсети автора">
+            <a
+              href={config?.brand?.telegramUrl || 'https://t.me/aidevsecopsbot'}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="social-pill-link is-tg"
+              title="Telegram воронка и проекты"
+            >
+              TG
+            </a>
+            <a
+              href={config?.brand?.xUrl || 'https://x.com/ViceBuilder'}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="social-pill-link"
+              title="X / Twitter @ViceBuilder"
+            >
+              X
+            </a>
+            <a
+              href={config?.brand?.youtubeUrl || 'https://www.youtube.com/@SynapseAIBlog'}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="social-pill-link"
+              title="YouTube канал SYNAPSE // AI & Web3"
+            >
+              YT
+            </a>
+            <a
+              href={config?.brand?.repoUrl || 'https://github.com/LookForExcuses/synapse-office'}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="social-pill-link"
+              title="GitHub репозиторий synapse-office"
+            >
+              GH
+            </a>
+          </div>
           {searchOpen && (
             <input
               type="search"
               className="top-search-input"
-              placeholder="Filter dept items..."
+              placeholder="Фильтр проектов..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
           )}
           <span className="status-pill">
             <span className={`dot-amber ${feed.isMock ? '' : 'is-green'}`} />
-            {feed.isMock ? 'ДЕМО-РЕЖИМ' : 'ВЛАДЕЛЕЦ LIVE'} · {agents.length}
+            {feed.isMock ? 'ДЕМО' : 'OWNER'} · {agents.length}
           </span>
           <span className="top-divider" />
           <button
@@ -603,9 +733,25 @@ export default function App({ onBack } = {}) {
               <span className="stage-pill">
                 {editLayoutMode
                   ? '✎ ПЛАНИРОВКА: ТЯНИТЕ МЕБЕЛЬ ПО ПОЛУ'
-                  : DEPARTMENTS[activeDepartment]?.code || 'КАМПУС // 2×2'}
+                  : DEPARTMENTS[activeDepartment]?.code || 'КАМПУС // 5 ЗОН'}
               </span>
               <div className="stage-right-tools">
+                <button
+                  type="button"
+                  className={`stage-pill stage-pill-btn ${sprintState.active ? 'is-active' : ''}`}
+                  onClick={handleStartSprint}
+                  title="Запустить / остановить фокус-спринт всей команды"
+                >
+                  ⏱ {sprintState.active ? `СПРИНТ ${sprintLabel}` : 'СПРИНТ'}
+                </button>
+                <button
+                  type="button"
+                  className={`stage-pill stage-pill-btn ${soundEnabled ? 'is-active' : ''}`}
+                  onClick={handleToggleSound}
+                  title="Фоновый эмбиент и звуки кликов"
+                >
+                  {soundEnabled ? '🔊 ЗВУК' : '🔇 ЗВУК'}
+                </button>
                 <button
                   type="button"
                   className={`stage-pill stage-pill-btn ${editLayoutMode ? 'is-active' : ''}`}
@@ -695,6 +841,10 @@ export default function App({ onBack } = {}) {
           onSelectAgent={setSelectedAgentId}
           onSelectProject={setSelectedProjectSlug}
           onAssignTask={handleAssignTask}
+          onStartSprint={handleStartSprint}
+          onTriggerBreak={handleTriggerBreak}
+          onAllHands={handleAllHands}
+          sprintState={sprintState}
           onToggleEditLayout={setEditLayoutMode}
           onChangeInteriorStyle={setInteriorStyle}
           onRotateFurniture={handleRotateFurniture}

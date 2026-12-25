@@ -1,6 +1,6 @@
 export const FLOOR_BOUNDS = {
   minX: -5.75,
-  maxX: 5.75,
+  maxX: 9.85,
   minZ: -5.75,
   maxZ: 5.75,
 };
@@ -16,6 +16,11 @@ export const STATIC_WALL_OBSTACLES = [
   { id: 'wall_we_west', minX: -5.98, maxX: -3.75, minZ: -0.11, maxZ: 0.11 },
   { id: 'wall_we_mid', minX: -1.95, maxX: 1.75, minZ: -0.11, maxZ: 0.11 },
   { id: 'wall_we_east', minX: 3.55, maxX: 5.98, minZ: -0.11, maxZ: 0.11 },
+
+  // East Atrium / Terrace glass divider (x = 6.08) with Portal_Atrium_N (-3.65..-1.85) & Portal_Atrium_S (+1.55..+3.35)
+  { id: 'wall_atrium_north', minX: 5.97, maxX: 6.19, minZ: -5.98, maxZ: -3.65 },
+  { id: 'wall_atrium_mid', minX: 5.97, maxX: 6.19, minZ: -1.85, maxZ: 1.55 },
+  { id: 'wall_atrium_south', minX: 5.97, maxX: 6.19, minZ: 3.35, maxZ: 5.98 },
 
   // Architectural stairs (NW) & freestanding Ops board frame (SE)
   { id: 'stairs_rnd', minX: -5.98, maxX: -5.18, minZ: -3.45, maxZ: -0.56 },
@@ -233,6 +238,67 @@ export const FURNITURE_CATALOG = {
     approachLocal: { x: -0.78, z: 0.45 },
     facingOffset: Math.PI / 3,
   },
+  podcast_booth: {
+    type: 'podcast_booth',
+    label: 'Подкаст / Стрим-студия ON AIR',
+    shortLabel: 'Подкаст-зона',
+    width: 1.48,
+    depth: 0.86,
+    footprintDepth: 1.24,
+    walkable: false,
+    stationKind: 'podcast',
+    state: 'typing',
+    statusText: 'ЗАПИСЬ ПОДКАСТА',
+    isSeated: true,
+    seatLocal: { x: 0, z: 0.65 },
+    approachLocal: { x: 0, z: 1.04 },
+    facingOffset: Math.PI,
+  },
+  demo_stage: {
+    type: 'demo_stage',
+    label: 'Демо-подиум и питч-экран',
+    shortLabel: 'Demo-сцена',
+    width: 1.48,
+    depth: 0.92,
+    footprintDepth: 0.96,
+    walkable: false,
+    stationKind: 'stage',
+    state: 'inspecting',
+    statusText: 'ПИТЧ / ДЕМО',
+    isSeated: false,
+    approachLocal: { x: 0, z: 0.84 },
+    facingOffset: Math.PI,
+  },
+  pingpong_table: {
+    type: 'pingpong_table',
+    label: 'Стол для пинг-понга',
+    shortLabel: 'Пинг-понг',
+    width: 1.66,
+    depth: 0.96,
+    footprintDepth: 1.04,
+    walkable: false,
+    stationKind: 'pingpong',
+    state: 'collab',
+    statusText: 'ПИНГ-ПОНГ ПАУЗА',
+    isSeated: false,
+    approachLocal: { x: 1.04, z: 0 },
+    facingOffset: -Math.PI / 2,
+  },
+  arcade_kiosk: {
+    type: 'arcade_kiosk',
+    label: 'Ретро-аркада и AI-киоск',
+    shortLabel: 'Аркада',
+    width: 0.74,
+    depth: 0.68,
+    footprintDepth: 0.74,
+    walkable: false,
+    stationKind: 'arcade',
+    state: 'collab',
+    statusText: 'АРКАДНЫЙ РЕЛАКС',
+    isSeated: false,
+    approachLocal: { x: 0, z: 0.72 },
+    facingOffset: Math.PI,
+  },
   plant: {
     type: 'plant',
     label: 'Фикус в дизайнерском кашпо',
@@ -268,8 +334,8 @@ export const DEFAULT_OFFICE_LAYOUT = [
   { id: 'softbox_content', type: 'softbox', department: 'content', label: 'Свет и камера', x: 5.10, z: -4.85, rotY: 0 },
   { id: 'coffee_bar', type: 'coffee_bar', department: 'content', label: 'Кофе-бар и кулер', x: 0.78, z: -1.40, rotY: Math.PI / 2 },
   { id: 'fridge_content', type: 'fridge_zone', department: 'content', label: 'Мини-кухня', x: 0.78, z: -0.52, rotY: Math.PI / 2 },
-  { id: 'rug_lounge', type: 'rug', department: 'content', label: 'Ковёр лаунжа', x: 4.65, z: -1.25, rotY: 0 },
-  { id: 'sofa_lounge', type: 'sofa', department: 'content', label: 'Диван-лаунж', x: 4.65, z: -0.82, rotY: Math.PI },
+  { id: 'rug_lounge', type: 'rug', department: 'content', label: 'Ковёр лаунжа', x: 4.45, z: -1.25, rotY: 0 },
+  { id: 'sofa_lounge', type: 'sofa', department: 'content', label: 'Диван-лаунж', x: 4.45, z: -0.82, rotY: Math.PI },
 
   // Dept 3 (SW: Telegram Bots Fleet)
   { id: 'ws_bots_1', type: 'workstation', department: 'bots', label: 'Пульт ботов #1', x: -3.55, z: 4.15, rotY: 0 },
@@ -284,8 +350,18 @@ export const DEFAULT_OFFICE_LAYOUT = [
   { id: 'ws_ops_2', type: 'workstation', department: 'ops', label: 'ПК SRE #2', x: 4.35, z: 3.45, rotY: 0 },
   { id: 'server_cluster', type: 'server_rack', department: 'ops', label: 'Серверный кластер', x: 0.90, z: 1.02, rotY: 0 },
   { id: 'printer_ops', type: 'printer_station', department: 'ops', label: 'МФУ и архив', x: 0.78, z: 4.85, rotY: Math.PI / 2 },
-  { id: 'whiteboard_ops', type: 'whiteboard', department: 'ops', label: 'Доска метрик', x: 5.36, z: 1.95, rotY: -Math.PI / 2 },
+  { id: 'whiteboard_ops', type: 'whiteboard', department: 'ops', label: 'Доска метрик', x: 2.95, z: 5.30, rotY: Math.PI },
   { id: 'plant_ops', type: 'plant', department: 'ops', label: 'Фикус SE', x: 5.25, z: 5.25, rotY: 0 },
+
+  // Wing 5 (East Atrium & Terrace Extension, x: +6.2 .. +9.8)
+  { id: 'podcast_atrium', type: 'podcast_booth', department: 'terrace', label: 'ON AIR Подкаст-студия', x: 8.15, z: -4.45, rotY: 0 },
+  { id: 'stage_atrium', type: 'demo_stage', department: 'terrace', label: 'Демо-сцена Атриума', x: 8.20, z: -1.65, rotY: 0 },
+  { id: 'rug_terrace', type: 'rug', department: 'terrace', label: 'Ковёр игровой зоны', x: 8.10, z: 2.10, rotY: 0 },
+  { id: 'pingpong_terrace', type: 'pingpong_table', department: 'terrace', label: 'Пинг-понг клуб', x: 8.10, z: 2.10, rotY: 0 },
+  { id: 'arcade_terrace', type: 'arcade_kiosk', department: 'terrace', label: 'Ретро-аркада', x: 6.95, z: 4.80, rotY: Math.PI / 2 },
+  { id: 'sofa_terrace', type: 'sofa', department: 'terrace', label: 'Диван на террасе', x: 8.85, z: 4.95, rotY: Math.PI },
+  { id: 'plant_terrace_1', type: 'plant', department: 'terrace', label: 'Растение Атриума #1', x: 6.75, z: -5.20, rotY: 0 },
+  { id: 'plant_terrace_2', type: 'plant', department: 'terrace', label: 'Растение Атриума #2', x: 9.40, z: -0.05, rotY: 0 },
 ];
 
 export const TASK_PRESETS = [
@@ -314,6 +390,22 @@ export const TASK_PRESETS = [
     durationSec: 16,
   },
   {
+    id: 'podcast',
+    label: 'Записать подкаст (ON AIR)',
+    stationKind: 'podcast',
+    task: 'Запись выпуска и стрима в подкаст-студии',
+    statusText: 'ON AIR / ПОДКАСТ',
+    durationSec: 18,
+  },
+  {
+    id: 'stage',
+    label: 'Выступить на Demo-сцене',
+    stationKind: 'stage',
+    task: 'Демонстрация релизов на сцене Атриума',
+    statusText: 'ПИТЧ НА СЦЕНЕ',
+    durationSec: 15,
+  },
+  {
     id: 'servers',
     label: 'Диагностика серверного кластера',
     stationKind: 'server',
@@ -322,12 +414,12 @@ export const TASK_PRESETS = [
     durationSec: 14,
   },
   {
-    id: 'printer',
-    label: 'Распечатать отчёт на МФУ',
-    stationKind: 'printer',
-    task: 'Подготовка и печать отчёта по релизу',
-    statusText: 'ПЕЧАТЬ НА МФУ',
-    durationSec: 10,
+    id: 'pingpong',
+    label: 'Партия в пинг-понг',
+    stationKind: 'pingpong',
+    task: 'Короткий матч в пинг-понг на террасе',
+    statusText: 'ПИНГ-ПОНГ ПАУЗА',
+    durationSec: 12,
   },
   {
     id: 'coffee',
@@ -339,11 +431,11 @@ export const TASK_PRESETS = [
   },
   {
     id: 'lounge',
-    label: 'Отдохнуть в лаунже на диване',
-    stationKind: 'lounge',
-    task: 'Восстановление фокуса на диване',
-    statusText: 'В ЛАУНЖ-ЗОНЕ',
-    durationSec: 14,
+    label: 'Отдохнуть в лаунже / аркаде',
+    stationKind: 'arcade',
+    task: 'Перезагрузка у аркадного автомата',
+    statusText: 'ЛАУНЖ-ПАУЗА',
+    durationSec: 12,
   },
 ];
 
@@ -366,6 +458,7 @@ export function getRotatedBoxSize(width, depth, rotY = 0) {
 }
 
 export function inferDepartmentFromCoords(x, z) {
+  if (x >= 6.0) return 'terrace';
   if (x < 0 && z < 0) return 'rnd';
   if (x >= 0 && z < 0) return 'content';
   if (x < 0 && z >= 0) return 'bots';
@@ -535,8 +628,9 @@ export function findFreePlacementSpot(type, preferredDept = 'rnd', allItems = DE
     content: { x: 2.8, z: -2.6 },
     bots: { x: -2.8, z: 2.8 },
     ops: { x: 2.8, z: 2.8 },
+    terrace: { x: 8.1, z: 0.2 },
   };
-  const base = centers[preferredDept] || centers.rnd;
+  const base = centers[preferredDept] || centers.terrace;
 
   for (let ring = 0; ring <= 8; ring += 1) {
     const step = ring * 0.5;

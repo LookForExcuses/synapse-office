@@ -18,11 +18,11 @@ export const STATIONS = DEFAULT_COMPILED.stations;
 export const DEPARTMENTS = {
   all: {
     id: 'all',
-    code: 'КАМПУС // 2×2',
-    label: 'Весь офис',
-    cameraTarget: [0, 0.72, 0],
-    cameraPos: [16.5, 13.0, 16.5],
-    frustum: 8.6,
+    code: 'КАМПУС // 5 ЗОН',
+    label: 'Весь кампус',
+    cameraTarget: [1.9, 0.65, 0.15],
+    cameraPos: [22.0, 15.6, 21.0],
+    frustum: 12.2,
   },
   rnd: {
     id: 'rnd',
@@ -55,6 +55,14 @@ export const DEPARTMENTS = {
     cameraTarget: [2.95, 0.85, 2.85],
     cameraPos: [11.2, 7.6, 11.2],
     frustum: 4.4,
+  },
+  terrace: {
+    id: 'terrace',
+    code: '05 // АТРИУМ И ТЕРРАСА',
+    label: 'Атриум',
+    cameraTarget: [8.05, 0.85, 0.0],
+    cameraPos: [17.0, 9.2, 10.5],
+    frustum: 5.4,
   },
 };
 
@@ -149,6 +157,45 @@ export const DEMO_SCENARIOS = [
         statusText: 'ПЕРЕГОВОРНАЯ',
         task: 'Синк по задачам в переговорной',
         log: 'Vega села в переговорной зоне',
+      },
+    ],
+  },
+  {
+    id: 'demo_day_atrium',
+    title: 'Demo Day, подкаст и пинг-понг в Атриуме',
+    durationSec: 5.0,
+    steps: [
+      {
+        atSec: 0,
+        agentId: 'agent_03',
+        station: 'stage_atrium',
+        statusText: 'DEMO DAY / СЦЕНА',
+        task: 'Презентация нового релиза на Demo-сцене',
+        log: 'Kira вышла на Demo-сцену Атриума',
+      },
+      {
+        atSec: 1.0,
+        agentId: 'agent_04',
+        station: 'podcast_atrium',
+        statusText: 'ON AIR / ПОДКАСТ',
+        task: 'Запись выпуска о локальных LLM в студии',
+        log: 'Eva включила микрофоны в ON AIR подкаст-зоне',
+      },
+      {
+        atSec: 2.0,
+        agentId: 'agent_05',
+        station: 'pingpong_terrace',
+        statusText: 'ПИНГ-ПОНГ',
+        task: 'Матч в пинг-понг в зоне отдыха',
+        log: 'Mark начал партию в пинг-понг на террасе',
+      },
+      {
+        atSec: 3.0,
+        agentId: 'agent_06',
+        station: 'arcade_terrace',
+        statusText: 'АРКАДА / ЧИЛЛ',
+        task: 'Тестирование мини-игры на аркадном киоске',
+        log: 'Nora тестирует AI-аркаду на террасе',
       },
     ],
   },
@@ -567,6 +614,73 @@ export function syncAgentsToUpdatedLayout(agents, layoutEnv) {
   });
 }
 
+export function triggerAllHandsGathering(agents, layoutEnv = DEFAULT_COMPILED) {
+  const stations = layoutEnv?.stations || STATIONS;
+  const meetingPool = Object.values(stations).filter((s) =>
+    ['stage', 'meeting', 'podcast', 'sofa', 'lounge'].includes(s.kind)
+  );
+  let nextAgents = [...agents];
+  nextAgents = nextAgents.map((agent, idx) => {
+    const target = meetingPool[idx % Math.max(1, meetingPool.length)] || stations.stage_atrium || stations.meeting_bots;
+    return assignAgentTask(
+      agent,
+      {
+        stationId: target?.id,
+        task: idx === 0 ? 'Веду Demo Day всей команды' : 'Участие в общем Demo-синке',
+        statusText: idx === 0 ? 'ПИТЧ / ЛИД' : 'ОБЩИЙ СИНК',
+        durationSec: 18,
+        byUser: false,
+      },
+      nextAgents,
+      layoutEnv
+    );
+  });
+  return nextAgents;
+}
+
+export function triggerBreakSpread(agents, layoutEnv = DEFAULT_COMPILED) {
+  const stations = layoutEnv?.stations || STATIONS;
+  const breakPool = Object.values(stations).filter((s) =>
+    ['pingpong', 'arcade', 'coffee', 'kitchen', 'lounge', 'podcast'].includes(s.kind)
+  );
+  let nextAgents = [...agents];
+  nextAgents = nextAgents.map((agent, idx) => {
+    const target = breakPool[idx % Math.max(1, breakPool.length)] || stations.coffee_bar;
+    return assignAgentTask(
+      agent,
+      {
+        stationId: target?.id,
+        task: `Перерыв: ${target?.label || 'Отдых'}`,
+        statusText: target?.statusText || 'ПЕРЕРЫВ',
+        durationSec: 16,
+        byUser: false,
+      },
+      nextAgents,
+      layoutEnv
+    );
+  });
+  return nextAgents;
+}
+
+export function sendAllToWorkstations(agents, layoutEnv = DEFAULT_COMPILED) {
+  let nextAgents = [...agents];
+  nextAgents = nextAgents.map((agent) =>
+    assignAgentTask(
+      agent,
+      {
+        useHomeDesk: true,
+        task: 'Глубокий фокус-спринт 25:00 за ПК',
+        statusText: 'TURBO СПРИНТ',
+        durationSec: 32,
+        byUser: false,
+      },
+      nextAgents,
+      layoutEnv
+    )
+  );
+  return nextAgents;
+}
+
 export function tickSimulation(agents, dt, elapsedOrOptions = {}, maybeOptions = {}) {
   const opts =
     typeof elapsedOrOptions === 'object' && elapsedOrOptions !== null
@@ -630,7 +744,7 @@ export function tickSimulation(agents, dt, elapsedOrOptions = {}, maybeOptions =
 
         const repulseScale = isFinalWp && dist < 0.45 ? 0.25 : 0.72;
         for (const other of agents) {
-          if (other.id === next.id || other.seated) continue;
+          if (other.id === next.id) continue;
           const odx = next.x - other.x;
           const odz = next.z - other.z;
           const oDist = Math.hypot(odx, odz);
@@ -716,7 +830,8 @@ export function tickSimulation(agents, dt, elapsedOrOptions = {}, maybeOptions =
             (s) =>
               s.id !== next.station &&
               s.kind !== 'desk' &&
-              (s.department === next.department || ['coffee', 'meeting', 'lounge', 'printer'].includes(s.kind))
+              (s.department === next.department ||
+                ['coffee', 'meeting', 'lounge', 'printer', 'pingpong', 'arcade', 'podcast', 'stage'].includes(s.kind))
           );
           const pick = deptPool[Math.floor(Math.random() * deptPool.length)];
           if (pick) {
@@ -740,26 +855,36 @@ export function tickSimulation(agents, dt, elapsedOrOptions = {}, maybeOptions =
     return next;
   });
 
-  // Resolve mutual body overlaps for standing/walking agents cleanly
+  // Resolve mutual body overlaps cleanly (pushing standing/walking agents around seated ones too)
   for (let pass = 0; pass < 3; pass += 1) {
     for (let i = 0; i < updated.length; i += 1) {
       for (let j = i + 1; j < updated.length; j += 1) {
         const a = updated[i];
         const b = updated[j];
-        if (a.seated || b.seated) continue;
+        if (a.seated && b.seated) continue;
         const dx = b.x - a.x;
         const dz = b.z - a.z;
         const dist = Math.hypot(dx, dz);
-        if (dist > 0.0001 && dist < AGENT_PERSONAL_SPACE) {
+        if (dist < AGENT_PERSONAL_SPACE) {
           const gap = AGENT_PERSONAL_SPACE - dist + 0.004;
-          const nx = dx / dist;
-          const nz = dz / dist;
-          const safeA = pushOutOfObstacles(a.x - nx * (gap * 0.5), a.z - nz * (gap * 0.5), AGENT_RADIUS, obstacles);
-          const safeB = pushOutOfObstacles(b.x + nx * (gap * 0.5), b.z + nz * (gap * 0.5), AGENT_RADIUS, obstacles);
-          a.x = safeA.x;
-          a.z = safeA.z;
-          b.x = safeB.x;
-          b.z = safeB.z;
+          const nx = dist > 0.0001 ? dx / dist : 1;
+          const nz = dist > 0.0001 ? dz / dist : 0;
+          if (a.seated) {
+            const safeB = pushOutOfObstacles(b.x + nx * gap, b.z + nz * gap, AGENT_RADIUS, obstacles);
+            b.x = safeB.x;
+            b.z = safeB.z;
+          } else if (b.seated) {
+            const safeA = pushOutOfObstacles(a.x - nx * gap, a.z - nz * gap, AGENT_RADIUS, obstacles);
+            a.x = safeA.x;
+            a.z = safeA.z;
+          } else {
+            const safeA = pushOutOfObstacles(a.x - nx * (gap * 0.5), a.z - nz * (gap * 0.5), AGENT_RADIUS, obstacles);
+            const safeB = pushOutOfObstacles(b.x + nx * (gap * 0.5), b.z + nz * (gap * 0.5), AGENT_RADIUS, obstacles);
+            a.x = safeA.x;
+            a.z = safeA.z;
+            b.x = safeB.x;
+            b.z = safeB.z;
+          }
         }
       }
     }

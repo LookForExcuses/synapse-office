@@ -2,13 +2,16 @@
   "brand": {
     "title": "labnotes.xyz",
     "subtitle": "office",
-    "location": "SWISS LAB // 4 DEPARTMENTS",
-    "version": "v3.0.0",
+    "location": "SWISS LAB // 5 ZONES",
+    "version": "v3.1.0",
     "defaultTheme": "light",
+    "homeUrl": "https://labsnotes.xyz",
     "telegramUrl": "https://t.me/aidevsecopsbot",
     "telegramLabel": "Telegram @aidevsecopsbot",
     "githubUrl": "https://github.com/LookForExcuses",
-    "xUrl": "https://x.com/ViceBuilder"
+    "repoUrl": "https://github.com/LookForExcuses/synapse-office",
+    "xUrl": "https://x.com/ViceBuilder",
+    "youtubeUrl": "https://www.youtube.com/@SynapseAIBlog"
   },
   "dataSource": {
     "mode": "demo",

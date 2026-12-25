@@ -279,6 +279,10 @@ export default function ProjectInspector({
   onSelectAgent,
   onSelectProject,
   onAssignTask,
+  onStartSprint,
+  onTriggerBreak,
+  onAllHands,
+  sprintState = { active: false, secondsLeft: 1500 },
   onToggleEditLayout,
   onChangeInteriorStyle,
   onRotateFurniture,
@@ -305,7 +309,7 @@ export default function ProjectInspector({
 
   const effectiveTab = editLayoutMode ? 'interior' : drawerTab;
   const visibleAgents =
-    activeDepartment === 'all'
+    activeDepartment === 'all' || activeDepartment === 'terrace'
       ? agents
       : agents.filter((a) => a.department === activeDepartment);
   const selectedAgent = agents.find((a) => a.id === selectedAgentId) || agents[0] || null;
@@ -313,8 +317,9 @@ export default function ProjectInspector({
     layoutItems.find((item) => item.id === selectedFurnitureId) || null;
   const stationList = Object.values(stations);
 
-  const deptLabel = DEPARTMENTS[activeDepartment]?.code || 'КАМПУС // ВСЕ ОТДЕЛЫ';
-  const showDeptDashboard = activeDepartment !== 'all' ? activeDepartment : 'ops';
+  const deptLabel = DEPARTMENTS[activeDepartment]?.code || 'КАМПУС // 5 ЗОН';
+  const showDeptDashboard =
+    activeDepartment !== 'all' && activeDepartment !== 'terrace' ? activeDepartment : 'ops';
 
   return (
     <aside className="inspector-panel" aria-label="Инспектор отдела">
@@ -483,6 +488,32 @@ export default function ProjectInspector({
 
       {effectiveTab === 'agents' && (
         <div className="agents-section">
+          <div className="team-actions-bar">
+            <button
+              type="button"
+              className={`zone-pill-btn ${sprintState?.active ? 'is-active-sprint' : ''}`}
+              onClick={() => onStartSprint?.()}
+              title="Посадить всю команду за ПК на 25-минутный спринт"
+            >
+              ⏱ {sprintState?.active ? 'Стоп спринта' : 'Спринт за ПК'}
+            </button>
+            <button
+              type="button"
+              className="zone-pill-btn"
+              onClick={() => onAllHands?.()}
+              title="Собрать всех в Атриуме и переговорной"
+            >
+              📢 Общий Demo-синк
+            </button>
+            <button
+              type="button"
+              className="zone-pill-btn"
+              onClick={() => onTriggerBreak?.()}
+              title="Отправить команду в пинг-понг, аркаду и кофе-бар"
+            >
+              🏓 Перерыв в Атриум
+            </button>
+          </div>
           <div className="section-head">
             КОМАНДА ({visibleAgents.length}) — НАЖМИТЕ ДЛЯ ЗАДАНИЯ
           </div>
@@ -714,7 +745,7 @@ export default function ProjectInspector({
           <span className="sync-caption">ОБНОВЛЕНО: {lastSyncSec}С НАЗАД</span>
         </div>
 
-        <div className="footer-links-row">
+        <div className="footer-links-row footer-links-wide">
           <a
             href={brand?.telegramUrl || 'https://t.me/aidevsecopsbot'}
             target="_blank"
@@ -724,7 +755,23 @@ export default function ProjectInspector({
             {brand?.telegramLabel || 'Telegram @aidevsecopsbot'}
           </a>
           <a
-            href={brand?.githubUrl || 'https://github.com/LookForExcuses'}
+            href={brand?.xUrl || 'https://x.com/ViceBuilder'}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="swiss-btn"
+          >
+            X / @VICEBUILDER
+          </a>
+          <a
+            href={brand?.youtubeUrl || 'https://www.youtube.com/@SynapseAIBlog'}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="swiss-btn"
+          >
+            YOUTUBE
+          </a>
+          <a
+            href={brand?.repoUrl || brand?.githubUrl || 'https://github.com/LookForExcuses/synapse-office'}
             target="_blank"
             rel="noopener noreferrer"
             className="swiss-btn"

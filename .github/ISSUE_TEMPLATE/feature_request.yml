@@ -1,0 +1,11 @@
+name: Feature Request
+description: Предложить новую зону офиса, предмет мебели, анимацию или интеграцию
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Какая фишка нужна?
+      description: Опишите сценарий или 3D-объект, который улучшит виртуальный офис.
+    validations:
+      required: true
